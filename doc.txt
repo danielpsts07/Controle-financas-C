@@ -1,0 +1,119 @@
+RELATORIO DA ETAPA A - MODULARIZACAO LOGICA EM ARQUIVO UNICO
+Projeto: Sistema de Gestao Financeira (controleFinanças.c)
+========================================================================
+
+1. RESUMO GERAL
+------------------------------------------------------------------------
+Este documento registra as alteracoes realizadas em controleFinanças.c
+na Etapa A do PIPELINE FINANCEIRO (Modularizacao Logica em Arquivo Unico),
+preservando integralmente o comportamento funcional, a compatibilidade com
+C ANSI (-std=c89), o uso de <time.h> e system("cls") / system("clear").
+
+Etapas concluidas ate o momento:
+  - Prototipos declarados no topo por secao logica (7 secoes).
+  - Reducao da global opcoesMenu[10] para escopo local nos menus.
+  - Rodada 1 da revisao final: extracao de funcoes auxiliares faltantes.
+  (Pendentes: Rodada 2 e Rodada 3.)
+
+
+2. PROTOTIPOS E REDUCAO DE GLOBAIS (BASE DA ETAPA A)
+------------------------------------------------------------------------
+a) Prototipos no topo
+   Todos os prototipos foram declarados no topo do arquivo (apos
+   #include, #define, structs e globais), agrupados nas 7 secoes:
+     1. Utilitarios / Entrada / Data
+     2. Menu / Interface
+     3. Usuarios
+     4. Movimentacoes
+     5. Despesas
+     6. Investimentos
+     7. Relatorios
+   A funcao main() permanece ao final do arquivo.
+
+b) Funcoes auxiliares iniciais
+   - double calcularRendimentoInvestimento(Investimento inv)
+     Usada em: calcularRendimentos, exibirInvestimentos,
+     gerarRelatorioTexto e relatorioGeralEncerramento.
+   - void calcularTotais(int idx, double *totalEntradas, double *totalSaidas)
+     Usada em: resumoBancario, gerarRelatorioTexto e
+     relatorioGeralEncerramento.
+   - void listarInvestimentosParaEscolha(int idx)
+     Usada em: evolucaoInvestimento e sacarInvestimento.
+
+c) Remocao da global opcoesMenu[10]
+   - opcoesMenu[10] foi movida para variavel local (struct MenuOpcao
+     opcoes[10];) em menuInvestimentos, menuDespesas, menuRelatorio,
+     areaUsuario, menuConfigUsuarios e main.
+   - opcaoExiste e escolherOpcao passaram a receber struct MenuOpcao
+     opcoes[] por parametro.
+
+
+3. RODADA 1 - EXTRACAO DE FUNCOES AUXILIARES FALTANTES
+------------------------------------------------------------------------
+a) Funcoes criadas e onde passaram a ser usadas:
+
+   - double calcularSaldo(double dinheiroInicial, double totalEntradas,
+                          double totalSaidas)
+     Secao: Relatorios
+     Usada em: resumoBancario, gerarRelatorioTexto e
+     relatorioGeralEncerramento.
+
+   - void trocarVirgulaPorPonto(char texto[])
+     Secao: Utilitarios / Entrada / Data
+     Usada em: cadastrarUsuario, cadastrarMovimentacao,
+     cadastrarInvestimento (2x), evolucaoInvestimento e sacarInvestimento.
+     Variavel k removida onde ficou sem uso (mantida apenas em
+     cadastrarMovimentacao por ser usada no laco de minusculas).
+
+   - void imprimirData(Data d)
+     Secao: Utilitarios / Entrada / Data
+     Definida e prototipada para padronizacao (nenhum ponto atual foi
+     substituido; ver item b).
+
+   - void lerTexto(char prompt[], char destino[], int capacidade)
+     Secao: Utilitarios / Entrada / Data
+     Usada em: lerNomeUsuario, lerSenhaUsuario, cadastrarMovimentacao
+     (3x) e cadastrarInvestimento (2x).
+
+   - void lerNomeUsuario(char nome[], int capacidade)
+   - void lerTipoConta(char tipo[])
+   - void lerSenhaUsuario(char senha[], int capacidade)
+     Secao: Usuarios
+     Extraidas de cadastrarUsuario, que passou a chama-las.
+
+   - void lerDataAtualizacao(Data *periodo)
+     Secao: Investimentos
+     Extraida de evolucaoInvestimento, que passou a chama-la.
+
+b) O que NAO foi trocado e por que:
+   - imprimirData nos printfs existentes: todas as ocorrencias de
+     %02d/%02d/%04d no codigo atual estao embutidas em frases ou linhas
+     longas com outros campos/textos (ex.: cadastrarDespesaComTipo,
+     exibirDespesas, exibirAvisos, pagarDespesa, evolucaoInvestimento).
+     Nao ha nenhum ponto em que a data seja impressa isoladamente; por
+     isso os printfs originais foram mantidos intactos.
+   - lerValorPositivo: ja faz a substituicao de ',' por '.' dentro do
+     proprio laco de validacao caractere a caractere.
+   - lerTexto em removerUsuario e fazerLogin: os prompts usam printf com
+     formatacao (%s) para exibir o nome do usuario; nas leituras apenas
+     numericas (atoi/atof), nao ha strcspn apos o fgets.
+   - Funcoes que ja usam lerLinha: mantidas intactas.
+
+
+4. VALIDACAO DE COMPILACAO (APOS RODADA 1)
+------------------------------------------------------------------------
+Compilador: gcc.exe (MinGW.org GCC-6.3.0-1) 6.3.0
+Comando executado:
+  gcc -std=c89 -Wall -Wextra -pedantic controleFinanças.c -o controleFinancas
+
+Resultado:
+  Codigo de saida 0 (sem erros e sem alertas).
+
+
+5. PROXIMOS PASSOS (PENDENTES)
+------------------------------------------------------------------------
+- Rodada 2: Passagem por valor/referencia (cabecalho sem ler usuarios[],
+  calcularProximoVencimento com parametros primitivos, Usuario * / const
+  Usuario * nas funcoes de usuario) e revisao final de globais.
+- Rodada 3: Compilacao final, alinhamento de secao de
+  calcularRendimentoInvestimento e atualizacao de docs/ASSINATURAS_FINAIS.md.
