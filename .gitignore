@@ -24,3 +24,9 @@
 
 ### Others ###
 output/
+
+### Compiled C binaries ###
+*.exe
+*.o
+*.out
+/controleFinanças
