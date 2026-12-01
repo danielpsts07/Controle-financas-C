@@ -30,3 +30,7 @@ output/
 *.o
 *.out
 /controleFinanças
+
+### Dados do sistema (contem senhas) ###
+dados_financas.txt
+dados_financas_danificado.txt

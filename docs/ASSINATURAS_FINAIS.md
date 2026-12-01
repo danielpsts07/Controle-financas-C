@@ -46,6 +46,7 @@ Registro oficial das assinaturas de funções após a conclusão integral da **E
 | `cabecalho` | `void cabecalho(char titulo[], char subtitulo[], const ContaBancaria *conta)` | `titulo[]`, `subtitulo[]` (referência), `conta` (referência somente leitura; `NULL` se não houver) | Exibe o cabeçalho padrão do sistema e dados da conta quando `conta != NULL`. |
 | `opcaoExiste` | `int opcaoExiste(struct MenuOpcao opcoes[], int n, int escolha)` | `opcoes[]` (referência), `n`, `escolha` (valor) | Verifica se o código `escolha` está presente no vetor `opcoes`. |
 | `escolherOpcao` | `int escolherOpcao(struct MenuOpcao opcoes[], char titulo[], char subtitulo[], const ContaBancaria *conta, int n)` | `opcoes[]`, `titulo[]`, `subtitulo[]` (referência), `conta` (referência somente leitura), `n` (valor) | Renderiza o menu com base em `opcoes` e retorna uma opção válida. |
+| `perguntarSimNao` | `int perguntarSimNao(char pergunta[])` | `pergunta[]` (referência) | Exibe pergunta Sim/Não amigável (`1`/`S` ou `2`/`N`) e retorna `1` ou `0`. |
 | `menuInvestimentos` | `void menuInvestimentos(int idx)` | `idx` (valor) | Menu de gerenciamento de investimentos do usuário `idx`. |
 | `menuDespesas` | `void menuDespesas(int idx)` | `idx` (valor) | Menu de gerenciamento de movimentações e despesas do usuário `idx`. |
 | `menuRelatorio` | `void menuRelatorio(int idx)` | `idx` (valor) | Menu de relatórios bancários do usuário `idx`. |
@@ -117,9 +118,28 @@ Registro oficial das assinaturas de funções após a conclusão integral da **E
 
 ---
 
-## Contrato para a Próxima Etapa (Etapa B — Persistência em `.txt`)
+## 8. Persistência (`.txt`)
 
-- **Estruturas disponíveis em `controleFinanças.c`:** `Usuario`, `ContaBancaria`, `RegistroRelatorio`, `Investimento`, `HistoricoInvestimento`, `Despesa` e `Data`.
-- **Estado em memória:** `usuarios[MAX_USUARIOS]` e `qtdUsuarios` armazenam todos os usuários carregados/cadastrados.
-- **Funções de cálculo reutilizáveis:** `calcularTotais(&usuarios[idx], &totalEntradas, &totalSaidas)`, `calcularSaldo(...)` e `calcularRendimentoInvestimento(inv)` podem ser chamadas diretamente pela exportação/relatório em `.txt`.
-- **Ponto de entrada/saída:** A leitura do `.txt` (load) deve popular `usuarios` e `qtdUsuarios` no início da `main()`, e a gravação (save) deve perguntar explicitamente ao usuário (`Sim` / `Não`) antes do encerramento em `main()`.
+| Função | Assinatura | Parâmetros (valor / referência) | Descrição |
+| :--- | :--- | :--- | :--- |
+| `lerCampoArquivo` | `int lerCampoArquivo(FILE *arq, const char chave[], char valor[], int capacidade)` | `arq` (referência), `chave[]` (referência), `valor[]` (referência — saída), `capacidade` (valor) | Lê a próxima linha válida (`CHAVE=valor`), ignorando comentários `#` e linhas em branco. |
+| `lerInteiroArquivo` | `int lerInteiroArquivo(FILE *arq, const char chave[], int *destino)` | `arq`, `chave[]`, `destino` (referência — saída) | Lê um campo do `.txt` e faz parsing estrito de inteiro. |
+| `lerDoubleArquivo` | `int lerDoubleArquivo(FILE *arq, const char chave[], double *destino)` | `arq`, `chave[]`, `destino` (referência — saída) | Lê um campo do `.txt` e faz parsing estrito de `double`. |
+| `lerDataArquivo` | `int lerDataArquivo(FILE *arq, const char chave[], Data *destino)` | `arq`, `chave[]`, `destino` (referência — saída) | Lê uma data `DD/MM/AAAA` (aceita `00/00/0000` para data ausente). |
+| `escreverDataArquivo` | `void escreverDataArquivo(FILE *arq, const char chave[], Data data)` | `arq` (referência), `chave[]` (referência), `data` (valor) | Grava `chave=DD/MM/AAAA` no arquivo `.txt`. |
+| `salvarUsuarioArquivo` | `void salvarUsuarioArquivo(FILE *arq, const Usuario *u, int numero)` | `arq`, `u` (referência somente leitura), `numero` (valor) | Escreve todos os blocos de um `Usuario` no formato estruturado `.txt`. |
+| `salvarUsuariosArquivo` | `int salvarUsuariosArquivo(const char nomeArquivo[], const Usuario lista[], int quantidade)` | `nomeArquivo[]`, `lista[]` (referência somente leitura), `quantidade` (valor) | Grava o arquivo completo com `fopen`/`fprintf`/`fclose` e verifica erros de E/S. |
+| `carregarUsuarioArquivo` | `int carregarUsuarioArquivo(FILE *arq, Usuario *u)` | `arq` (referência), `u` (referência — saída) | Carrega conta, registros, investimentos, históricos e despesas de um usuário. |
+| `carregarUsuariosArquivo` | `int carregarUsuariosArquivo(const char nomeArquivo[], Usuario lista[], int *quantidade)` | `nomeArquivo[]` (referência), `lista[]`, `quantidade` (referência — saída) | Carrega usuários do `.txt`, retornando `CARREGAR_OK`, `CARREGAR_SEM_ARQUIVO`, `CARREGAR_VAZIO` ou `CARREGAR_ERRO`. |
+| `carregarDadosAoIniciar` | `void carregarDadosAoIniciar(void)` | *(sem parâmetros)* | Executa o load de `dados_financas.txt` na abertura do sistema e trata arquivo ausente/vazio/danificado. |
+| `salvarDadosComAviso` | `int salvarDadosComAviso(void)` | *(sem parâmetros)* | Salva `usuarios` em `dados_financas.txt` e informa sucesso ou erro em linguagem simples. |
+| `perguntarSalvarAoSair` | `void perguntarSalvarAoSair(void)` | *(sem parâmetros)* | Pergunta explicitamente (`Sim`/`Não`) antes de encerrar e grava apenas se confirmado. |
+
+---
+
+## Contrato para a Próxima Subtarefa (Etapa B, item 2 — Aperfeiçoamento de Funções, Bibliotecas e Testes Integrados)
+
+- **Carregamento automático na abertura:** `main()` chama `carregarDadosAoIniciar()` logo no início, preenchendo `usuarios[]` e `qtdUsuarios` a partir de `dados_financas.txt`.
+- **Salvamento:** `salvarUsuariosArquivo(ARQUIVO_DADOS, usuarios, qtdUsuarios)` (ou `salvarDadosComAviso()` para saída com feedback) grava todo o estado em memória; na `main()`, há a opção `[3] Salvar meus dados agora` na `TELA INICIAL` e a confirmação explícita em `perguntarSalvarAoSair()` no encerramento.
+- **Documentação do formato:** especificada em [`docs/FORMATO_ARQUIVO_TXT.md`](FORMATO_ARQUIVO_TXT.md).
+- **Próxima subtarefa:** Etapa B, item 2 — revisar bibliotecas utilizadas e executar a bateria completa de testes integrados do sistema.

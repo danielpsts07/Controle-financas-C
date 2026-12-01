@@ -14,6 +14,16 @@
 #define MAX_INVESTIMENTOS 30
 #define MAX_HISTORICOS 50
 #define TAM_TEXTO 100
+#define ARQUIVO_DADOS       "dados_financas.txt"
+#define ARQUIVO_DANIFICADO  "dados_financas_danificado.txt"
+#define VERSAO_ARQUIVO      1
+#define TAM_LINHA_ARQUIVO   256
+
+/* Resultados possiveis do carregamento do arquivo .txt */
+#define CARREGAR_ERRO        -1
+#define CARREGAR_SEM_ARQUIVO  0
+#define CARREGAR_OK           1
+#define CARREGAR_VAZIO        2
 
 /* ================================================================== */
 /* ESTRUTURAS DO GRUPO*/
@@ -126,6 +136,7 @@ void pausa(void);
 void cabecalho(char titulo[], char subtitulo[], const ContaBancaria *conta);
 int  opcaoExiste(struct MenuOpcao opcoes[], int n, int escolha);
 int  escolherOpcao(struct MenuOpcao opcoes[], char titulo[], char subtitulo[], const ContaBancaria *conta, int n);
+int  perguntarSimNao(char pergunta[]);
 void menuInvestimentos(int idx);
 void menuDespesas(int idx);
 void menuRelatorio(int idx);
@@ -169,6 +180,20 @@ void   gerarRelatorioTexto(Usuario *u);
 void   relatorioGeralEncerramento(void);
 void   calcularTotais(const Usuario *u, double *totalEntradas, double *totalSaidas);
 double calcularSaldo(double dinheiroInicial, double totalEntradas, double totalSaidas);
+
+/* --- 8. Persistencia (.txt) --- */
+int  lerCampoArquivo(FILE *arq, const char chave[], char valor[], int capacidade);
+int  lerInteiroArquivo(FILE *arq, const char chave[], int *destino);
+int  lerDoubleArquivo(FILE *arq, const char chave[], double *destino);
+int  lerDataArquivo(FILE *arq, const char chave[], Data *destino);
+void escreverDataArquivo(FILE *arq, const char chave[], Data data);
+void salvarUsuarioArquivo(FILE *arq, const Usuario *u, int numero);
+int  salvarUsuariosArquivo(const char nomeArquivo[], const Usuario lista[], int quantidade);
+int  carregarUsuarioArquivo(FILE *arq, Usuario *u);
+int  carregarUsuariosArquivo(const char nomeArquivo[], Usuario lista[], int *quantidade);
+void carregarDadosAoIniciar(void);
+int  salvarDadosComAviso(void);
+void perguntarSalvarAoSair(void);
 
 /* ================================================================== */
 
@@ -575,6 +600,30 @@ int escolherOpcao(struct MenuOpcao opcoes[], char titulo[], char subtitulo[], co
 
         printf("Opcao invalida! Tente novamente.\n");
         pausa();
+    }
+}
+
+/* Pergunta Sim/Nao de forma simples. Aceita 1, S, Sim, 2, N, Nao.
+   Retorna 1 para Sim e 0 para Nao (ou fim da entrada). */
+int perguntarSimNao(char pergunta[])
+{
+    char entrada[64];
+    int i, c;
+    for (;;) {
+        printf("%s\n", pergunta);
+        printf("  [1] Sim\n");
+        printf("  [2] Nao\n");
+        printf("Digite 1 ou 2 e aperte ENTER: ");
+        if (fgets(entrada, sizeof entrada, stdin) == NULL) return 0;
+        if (strchr(entrada, '\n') == NULL) {            /* descarta o excesso */
+            c = getchar();
+            while (c != '\n' && c != EOF) c = getchar();
+        }
+        i = 0;
+        while (entrada[i] != '\0' && isspace((unsigned char)entrada[i])) i++;
+        if (entrada[i] == '1' || entrada[i] == 's' || entrada[i] == 'S') return 1;
+        if (entrada[i] == '2' || entrada[i] == 'n' || entrada[i] == 'N') return 0;
+        printf("\nNao entendi sua resposta. Digite 1 para SIM ou 2 para NAO.\n\n");
     }
 }
 
@@ -1637,6 +1686,411 @@ void relatorioGeralEncerramento(void)
 }
 
 /* ================================================================== */
+/* PERSISTENCIA EM ARQUIVO .TXT (salvar / carregar)                   */
+/* ================================================================== */
+
+/* Le a proxima linha valida (ignora linhas vazias e comentarios '#'),
+   confere se comeca com "chave=" e copia o valor.
+   Retorna: 1 = sucesso, 0 = formato/chave invalida, -1 = fim do arquivo. */
+int lerCampoArquivo(FILE *arq, const char chave[], char valor[], int capacidade)
+{
+    char linha[TAM_LINHA_ARQUIVO];
+    char *igual;
+    size_t tamChave;
+    size_t i;
+    int soEspaco;
+
+    tamChave = strlen(chave);
+
+    for (;;) {
+        if (fgets(linha, sizeof linha, arq) == NULL)
+            return -1;
+
+        linha[strcspn(linha, "\r\n")] = '\0';
+
+        if (linha[0] == '#')
+            continue;
+
+        soEspaco = 1;
+        for (i = 0; linha[i] != '\0'; i++) {
+            if (linha[i] != ' ' && linha[i] != '\t') {
+                soEspaco = 0;
+                break;
+            }
+        }
+        if (soEspaco)
+            continue;
+
+        igual = strchr(linha, '=');
+        if (igual == NULL)
+            return 0;
+
+        if ((size_t)(igual - linha) != tamChave ||
+            strncmp(linha, chave, tamChave) != 0)
+            return 0;
+
+        if (capacidade > 0) {
+            strncpy(valor, igual + 1, (size_t)(capacidade - 1));
+            valor[capacidade - 1] = '\0';
+        }
+        return 1;
+    }
+}
+
+int lerInteiroArquivo(FILE *arq, const char chave[], int *destino)
+{
+    char valor[64];
+    char extra;
+
+    if (lerCampoArquivo(arq, chave, valor, sizeof valor) != 1)
+        return 0;
+    if (sscanf(valor, " %d %c", destino, &extra) != 1)
+        return 0;
+    return 1;
+}
+
+int lerDoubleArquivo(FILE *arq, const char chave[], double *destino)
+{
+    char valor[64];
+    char extra;
+
+    if (lerCampoArquivo(arq, chave, valor, sizeof valor) != 1)
+        return 0;
+    if (sscanf(valor, " %lf %c", destino, &extra) != 1)
+        return 0;
+    return 1;
+}
+
+int lerDataArquivo(FILE *arq, const char chave[], Data *destino)
+{
+    char valor[32];
+    char extra;
+
+    if (lerCampoArquivo(arq, chave, valor, sizeof valor) != 1)
+        return 0;
+    if (sscanf(valor, " %d/%d/%d %c",
+               &destino->dia, &destino->mes, &destino->ano, &extra) != 3)
+        return 0;
+    return 1;
+}
+
+void escreverDataArquivo(FILE *arq, const char chave[], Data data)
+{
+    fprintf(arq, "%s=%02d/%02d/%04d\n", chave, data.dia, data.mes, data.ano);
+}
+
+void salvarUsuarioArquivo(FILE *arq, const Usuario *u, int numero)
+{
+    int i;
+    const RegistroRelatorio *r;
+    const Investimento *inv;
+    const HistoricoInvestimento *h;
+    const Despesa *d;
+
+    fprintf(arq, "\nUSUARIO=%d\n", numero);
+    fprintf(arq, "NOME=%s\n", u->nome);
+    fprintf(arq, "SENHA=%s\n", u->senha);
+    fprintf(arq, "CONTA_TIPO=%s\n", u->conta.tipo);
+    fprintf(arq, "CONTA_NUMERO=%d\n", u->conta.numeroConta);
+    fprintf(arq, "CONTA_AGENCIA=%d\n", u->conta.agencia);
+    fprintf(arq, "CONTA_DINHEIRO_INICIAL=%.2f\n", u->conta.dinheiroInicial);
+
+    fprintf(arq, "QTD_REGISTROS=%d\n", u->qtdRegistros);
+    for (i = 0; i < u->qtdRegistros; i++) {
+        r = &u->registros[i];
+        fprintf(arq, "REGISTRO=%d\n", i + 1);
+        fprintf(arq, "REG_DESCRICAO=%s\n", r->descricao);
+        fprintf(arq, "REG_TIPO=%s\n", r->tipo);
+        fprintf(arq, "REG_STATUS=%s\n", r->status);
+        fprintf(arq, "REG_VALOR=%.2f\n", r->valor);
+    }
+
+    fprintf(arq, "QTD_INVESTIMENTOS=%d\n", u->qtdInvestimentos);
+    for (i = 0; i < u->qtdInvestimentos; i++) {
+        inv = &u->investimentos[i];
+        fprintf(arq, "INVESTIMENTO=%d\n", i + 1);
+        fprintf(arq, "INV_NOME=%s\n", inv->nome);
+        fprintf(arq, "INV_TIPO=%s\n", inv->tipo);
+        fprintf(arq, "INV_STATUS=%s\n", inv->status);
+        fprintf(arq, "INV_VALOR_INICIAL=%.2f\n", inv->valorInicial);
+        fprintf(arq, "INV_VALOR_ATUAL=%.2f\n", inv->valorAtual);
+        fprintf(arq, "INV_RENDIMENTO=%.2f\n", inv->rendimento);
+    }
+
+    fprintf(arq, "QTD_HISTORICOS=%d\n", u->qtdHistoricos);
+    for (i = 0; i < u->qtdHistoricos; i++) {
+        h = &u->historicos[i];
+        fprintf(arq, "HISTORICO=%d\n", i + 1);
+        fprintf(arq, "HIS_NOME_INVESTIMENTO=%s\n", h->nomeInvestimento);
+        escreverDataArquivo(arq, "HIS_PERIODO", h->periodo);
+        fprintf(arq, "HIS_VALOR_ANTERIOR=%.2f\n", h->valorAnterior);
+        fprintf(arq, "HIS_VALOR_ATUALIZADO=%.2f\n", h->valorAtualizado);
+        fprintf(arq, "HIS_EVOLUCAO=%.2f\n", h->evolucao);
+    }
+
+    fprintf(arq, "QTD_DESPESAS=%d\n", u->qtdDespesas);
+    for (i = 0; i < u->qtdDespesas; i++) {
+        d = &u->despesas[i];
+        fprintf(arq, "DESPESA=%d\n", i + 1);
+        fprintf(arq, "DES_ID=%d\n", d->id);
+        fprintf(arq, "DES_DESCRICAO=%s\n", d->descricao);
+        fprintf(arq, "DES_VALOR=%.2f\n", d->valor);
+        escreverDataArquivo(arq, "DES_PRAZO_PAGAMENTO", d->prazoPagamento);
+        fprintf(arq, "DES_STATUS=%s\n", d->paga ? "PAGA" : "PENDENTE");
+        escreverDataArquivo(arq, "DES_DATA_PAGAMENTO", d->dataPagamento);
+        fprintf(arq, "DES_INDICE_REGISTRO=%d\n", d->indiceRegistroRelatorio);
+        fprintf(arq, "DES_FIXA=%d\n", d->fixa ? 1 : 0);
+        fprintf(arq, "DES_INTERVALO_DIAS=%d\n", d->intervaloDias);
+        fprintf(arq, "DES_INTERVALO_MESES=%d\n", d->intervaloMeses);
+        escreverDataArquivo(arq, "DES_PROXIMO_VENCIMENTO", d->proximoVencimento);
+    }
+
+    fprintf(arq, "FIM_USUARIO=%d\n", numero);
+}
+
+int salvarUsuariosArquivo(const char nomeArquivo[], const Usuario lista[], int quantidade)
+{
+    FILE *arq;
+    int i;
+    int ok;
+
+    arq = fopen(nomeArquivo, "w");
+    if (arq == NULL)
+        return 0;
+
+    fprintf(arq, "# SISTEMA DE GESTAO FINANCEIRA - ARQUIVO DE DADOS\n");
+    fprintf(arq, "# Gerado automaticamente pelo programa. Nao edite manualmente.\n");
+    fprintf(arq, "# Datas: DD/MM/AAAA (00/00/0000 = sem data). Valores com ponto decimal.\n");
+    fprintf(arq, "VERSAO=%d\n", VERSAO_ARQUIVO);
+    fprintf(arq, "QTD_USUARIOS=%d\n", quantidade);
+
+    for (i = 0; i < quantidade; i++)
+        salvarUsuarioArquivo(arq, &lista[i], i + 1);
+
+    fprintf(arq, "\nFIM_ARQUIVO=1\n");
+
+    ok = !ferror(arq);
+    if (fclose(arq) != 0)
+        ok = 0;
+    return ok;
+}
+
+int carregarUsuarioArquivo(FILE *arq, Usuario *u)
+{
+    char aux[64];
+    int i;
+    int qtd;
+    RegistroRelatorio *r;
+    Investimento *inv;
+    HistoricoInvestimento *h;
+    Despesa *d;
+
+    u->qtdRegistros = 0;
+    u->qtdInvestimentos = 0;
+    u->qtdHistoricos = 0;
+    u->qtdDespesas = 0;
+
+    if (!lerInteiroArquivo(arq, "USUARIO", &i)) return 0;
+    if (lerCampoArquivo(arq, "NOME", u->nome, sizeof u->nome) != 1) return 0;
+    if (lerCampoArquivo(arq, "SENHA", u->senha, sizeof u->senha) != 1) return 0;
+    if (lerCampoArquivo(arq, "CONTA_TIPO", u->conta.tipo, sizeof u->conta.tipo) != 1) return 0;
+    if (!lerInteiroArquivo(arq, "CONTA_NUMERO", &u->conta.numeroConta)) return 0;
+    if (!lerInteiroArquivo(arq, "CONTA_AGENCIA", &u->conta.agencia)) return 0;
+    if (!lerDoubleArquivo(arq, "CONTA_DINHEIRO_INICIAL", &u->conta.dinheiroInicial)) return 0;
+
+    if (!lerInteiroArquivo(arq, "QTD_REGISTROS", &qtd) ||
+        qtd < 0 || qtd > MAX_REGISTROS)
+        return 0;
+    for (i = 0; i < qtd; i++) {
+        r = &u->registros[i];
+        if (lerCampoArquivo(arq, "REGISTRO", aux, sizeof aux) != 1) return 0;
+        if (lerCampoArquivo(arq, "REG_DESCRICAO", r->descricao, sizeof r->descricao) != 1) return 0;
+        if (lerCampoArquivo(arq, "REG_TIPO", r->tipo, sizeof r->tipo) != 1) return 0;
+        if (lerCampoArquivo(arq, "REG_STATUS", r->status, sizeof r->status) != 1) return 0;
+        if (!lerDoubleArquivo(arq, "REG_VALOR", &r->valor)) return 0;
+    }
+    u->qtdRegistros = qtd;
+
+    if (!lerInteiroArquivo(arq, "QTD_INVESTIMENTOS", &qtd) ||
+        qtd < 0 || qtd > MAX_INVESTIMENTOS)
+        return 0;
+    for (i = 0; i < qtd; i++) {
+        inv = &u->investimentos[i];
+        if (lerCampoArquivo(arq, "INVESTIMENTO", aux, sizeof aux) != 1) return 0;
+        if (lerCampoArquivo(arq, "INV_NOME", inv->nome, sizeof inv->nome) != 1) return 0;
+        if (lerCampoArquivo(arq, "INV_TIPO", inv->tipo, sizeof inv->tipo) != 1) return 0;
+        if (lerCampoArquivo(arq, "INV_STATUS", inv->status, sizeof inv->status) != 1) return 0;
+        if (!lerDoubleArquivo(arq, "INV_VALOR_INICIAL", &inv->valorInicial)) return 0;
+        if (!lerDoubleArquivo(arq, "INV_VALOR_ATUAL", &inv->valorAtual)) return 0;
+        if (!lerDoubleArquivo(arq, "INV_RENDIMENTO", &inv->rendimento)) return 0;
+    }
+    u->qtdInvestimentos = qtd;
+
+    if (!lerInteiroArquivo(arq, "QTD_HISTORICOS", &qtd) ||
+        qtd < 0 || qtd > MAX_HISTORICOS)
+        return 0;
+    for (i = 0; i < qtd; i++) {
+        h = &u->historicos[i];
+        if (lerCampoArquivo(arq, "HISTORICO", aux, sizeof aux) != 1) return 0;
+        if (lerCampoArquivo(arq, "HIS_NOME_INVESTIMENTO", h->nomeInvestimento, sizeof h->nomeInvestimento) != 1) return 0;
+        if (!lerDataArquivo(arq, "HIS_PERIODO", &h->periodo)) return 0;
+        if (!lerDoubleArquivo(arq, "HIS_VALOR_ANTERIOR", &h->valorAnterior)) return 0;
+        if (!lerDoubleArquivo(arq, "HIS_VALOR_ATUALIZADO", &h->valorAtualizado)) return 0;
+        if (!lerDoubleArquivo(arq, "HIS_EVOLUCAO", &h->evolucao)) return 0;
+    }
+    u->qtdHistoricos = qtd;
+
+    if (!lerInteiroArquivo(arq, "QTD_DESPESAS", &qtd) ||
+        qtd < 0 || qtd > MAX_DESPESAS)
+        return 0;
+    for (i = 0; i < qtd; i++) {
+        d = &u->despesas[i];
+        if (lerCampoArquivo(arq, "DESPESA", aux, sizeof aux) != 1) return 0;
+        if (!lerInteiroArquivo(arq, "DES_ID", &d->id)) return 0;
+        if (lerCampoArquivo(arq, "DES_DESCRICAO", d->descricao, sizeof d->descricao) != 1) return 0;
+        if (!lerDoubleArquivo(arq, "DES_VALOR", &d->valor)) return 0;
+        if (!lerDataArquivo(arq, "DES_PRAZO_PAGAMENTO", &d->prazoPagamento)) return 0;
+        if (lerCampoArquivo(arq, "DES_STATUS", aux, sizeof aux) != 1) return 0;
+        if (strcmp(aux, "PAGA") == 0)
+            d->paga = 1;
+        else if (strcmp(aux, "PENDENTE") == 0)
+            d->paga = 0;
+        else
+            return 0;
+        if (!lerDataArquivo(arq, "DES_DATA_PAGAMENTO", &d->dataPagamento)) return 0;
+        if (!lerInteiroArquivo(arq, "DES_INDICE_REGISTRO", &d->indiceRegistroRelatorio)) return 0;
+        if (d->indiceRegistroRelatorio < -1 || d->indiceRegistroRelatorio >= u->qtdRegistros)
+            d->indiceRegistroRelatorio = -1;
+        if (!lerInteiroArquivo(arq, "DES_FIXA", &d->fixa)) return 0;
+        if (!lerInteiroArquivo(arq, "DES_INTERVALO_DIAS", &d->intervaloDias)) return 0;
+        if (!lerInteiroArquivo(arq, "DES_INTERVALO_MESES", &d->intervaloMeses)) return 0;
+        if (!lerDataArquivo(arq, "DES_PROXIMO_VENCIMENTO", &d->proximoVencimento)) return 0;
+    }
+    u->qtdDespesas = qtd;
+
+    if (!lerInteiroArquivo(arq, "FIM_USUARIO", &i)) return 0;
+    return 1;
+}
+
+int carregarUsuariosArquivo(const char nomeArquivo[], Usuario lista[], int *quantidade)
+{
+    FILE *arq;
+    char valor[64];
+    char extra;
+    int estado;
+    int versao;
+    int total;
+    int i;
+    int fim;
+
+    *quantidade = 0;
+    arq = fopen(nomeArquivo, "r");
+    if (arq == NULL)
+        return CARREGAR_SEM_ARQUIVO;
+
+    estado = lerCampoArquivo(arq, "VERSAO", valor, sizeof valor);
+    if (estado == -1) {
+        fclose(arq);
+        return CARREGAR_VAZIO;
+    }
+    if (estado != 1 || sscanf(valor, " %d %c", &versao, &extra) != 1 ||
+        versao != VERSAO_ARQUIVO) {
+        fclose(arq);
+        return CARREGAR_ERRO;
+    }
+
+    if (!lerInteiroArquivo(arq, "QTD_USUARIOS", &total) ||
+        total < 0 || total > MAX_USUARIOS) {
+        fclose(arq);
+        return CARREGAR_ERRO;
+    }
+
+    for (i = 0; i < total; i++) {
+        if (!carregarUsuarioArquivo(arq, &lista[i])) {
+            fclose(arq);
+            return CARREGAR_ERRO;
+        }
+        *quantidade = i + 1;
+    }
+
+    if (!lerInteiroArquivo(arq, "FIM_ARQUIVO", &fim) || fim != 1) {
+        fclose(arq);
+        return CARREGAR_ERRO;
+    }
+
+    fclose(arq);
+    if (total == 0)
+        return CARREGAR_VAZIO;
+    return CARREGAR_OK;
+}
+
+void carregarDadosAoIniciar(void)
+{
+    int estado;
+    int renomeado;
+
+    estado = carregarUsuariosArquivo(ARQUIVO_DADOS, usuarios, &qtdUsuarios);
+
+    if (estado == CARREGAR_OK) {
+        limparTela();
+        cabecalho("BEM-VINDO DE VOLTA!", "", NULL);
+        printf("  Seus dados foram carregados com sucesso.\n");
+        printf("  Pessoas cadastradas: %d\n", qtdUsuarios);
+        pausa();
+    } else if (estado == CARREGAR_ERRO) {
+        remove(ARQUIVO_DANIFICADO);
+        renomeado = (rename(ARQUIVO_DADOS, ARQUIVO_DANIFICADO) == 0);
+        limparTela();
+        cabecalho("ATENCAO", "", NULL);
+        printf("  O arquivo de dados (%s) parece danificado.\n", ARQUIVO_DADOS);
+        if (qtdUsuarios > 0)
+            printf("  Conseguimos recuperar %d pessoa(s) salva(s) antes do erro.\n",
+                   qtdUsuarios);
+        else
+            printf("  Nao foi possivel recuperar os cadastros salvos.\n");
+        if (renomeado)
+            printf("  Uma copia foi guardada com o nome: %s\n", ARQUIVO_DANIFICADO);
+        pausa();
+    }
+    /* Em CARREGAR_SEM_ARQUIVO ou CARREGAR_VAZIO nao exibe aviso:
+       a tela BEM-VINDO da main() ja orienta o primeiro cadastro. */
+}
+
+int salvarDadosComAviso(void)
+{
+    printf("\n");
+    if (salvarUsuariosArquivo(ARQUIVO_DADOS, usuarios, qtdUsuarios)) {
+        printf("  Pronto! Seus dados foram guardados com seguranca.\n");
+        printf("  Arquivo: %s\n", ARQUIVO_DADOS);
+        return 1;
+    }
+    printf("  ERRO: nao foi possivel salvar os dados no arquivo %s.\n", ARQUIVO_DADOS);
+    printf("  Verifique se a pasta permite gravar arquivos.\n");
+    return 0;
+}
+
+void perguntarSalvarAoSair(void)
+{
+    printf("\n==========================================\n");
+    printf("  ANTES DE SAIR\n");
+    printf("==========================================\n");
+    printf("Voce quer guardar as alteracoes feitas hoje?\n");
+    printf("(Se escolher NAO, o que foi feito agora sera perdido.)\n\n");
+
+    if (perguntarSimNao("Deseja salvar as alteracoes?")) {
+        while (!salvarDadosComAviso()) {
+            if (!perguntarSimNao("\nDeseja tentar salvar de novo?")) {
+                printf("\nOs dados NAO foram salvos.\n");
+                break;
+            }
+        }
+    } else {
+        printf("\nTudo bem. Nada foi salvo nesta vez.\n");
+        printf("Os dados guardados anteriormente continuam como estavam.\n");
+    }
+}
+
+/* ================================================================== */
 /* MENUS                                                               */
 /* ================================================================== */
 void menuInvestimentos(int idx)
@@ -1819,24 +2273,29 @@ int main(void)
     int idx;
     struct MenuOpcao opcoes[10];
 
+    carregarDadosAoIniciar();
+
     do {
         if (qtdUsuarios == 0) {
-            opcoes[0].codigo = 1; strcpy(opcoes[0].nome, "Criar primeiro usuario");
+            opcoes[0].codigo = 1; strcpy(opcoes[0].nome, "Criar meu primeiro usuario");
             opcoes[1].codigo = 0; strcpy(opcoes[1].nome, "Sair do programa");
 
             opcaoInicial = escolherOpcao(opcoes, "BEM-VINDO",
-                                         "Nenhum usuario encontrado no sistema!",
+                                         "Ainda nao ha ninguem cadastrado. Vamos comecar?",
                                          NULL, 2);
             if (opcaoInicial == 1) {
                 cadastrarUsuario();
                 pausa();
             }
         } else {
-            opcoes[0].codigo = 1; strcpy(opcoes[0].nome, "Login (escolher usuario)");
-            opcoes[1].codigo = 2; strcpy(opcoes[1].nome, "Configuracoes de usuarios (cadastrar / remover)");
-            opcoes[2].codigo = 0; strcpy(opcoes[2].nome, "Sair do programa");
+            opcoes[0].codigo = 1; strcpy(opcoes[0].nome, "Entrar na minha conta");
+            opcoes[1].codigo = 2; strcpy(opcoes[1].nome, "Cadastrar ou remover pessoas");
+            opcoes[2].codigo = 3; strcpy(opcoes[2].nome, "Salvar meus dados agora");
+            opcoes[3].codigo = 0; strcpy(opcoes[3].nome, "Sair do programa");
 
-            opcaoInicial = escolherOpcao(opcoes, "ABA DE USUARIOS", "", NULL, 3);
+            opcaoInicial = escolherOpcao(opcoes, "TELA INICIAL",
+                                         "Digite o numero da opcao e aperte ENTER",
+                                         NULL, 4);
             if (opcaoInicial == 1) {
                 idx = fazerLogin();
                 if (idx != -1)
@@ -1845,11 +2304,15 @@ int main(void)
                     pausa();
             } else if (opcaoInicial == 2) {
                 menuConfigUsuarios();
+            } else if (opcaoInicial == 3) {
+                salvarDadosComAviso();
+                pausa();
             }
         }
     } while (opcaoInicial != 0);
 
     relatorioGeralEncerramento();
-    printf("\nEncerrando o sistema...\n");
+    perguntarSalvarAoSair();
+    printf("\nEncerrando o sistema... Ate logo!\n");
     return 0;
 }

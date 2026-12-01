@@ -117,3 +117,56 @@ Resultado:
   Usuario * nas funcoes de usuario) e revisao final de globais.
 - Rodada 3: Compilacao final, alinhamento de secao de
   calcularRendimentoInvestimento e atualizacao de docs/ASSINATURAS_FINAIS.md.
+
+
+========================================================================
+RELATORIO DA ETAPA B (ITEM 1) - PERSISTENCIA .TXT
+========================================================================
+
+1. CONSTANTES E SIMBOLOS CRIADOS EM controleFinanças.c
+------------------------------------------------------------------------
+- Constantes (#define):
+  ARQUIVO_DADOS ("dados_financas.txt"),
+  ARQUIVO_DANIFICADO ("dados_financas_danificado.txt"),
+  VERSAO_ARQUIVO (1), TAM_LINHA_ARQUIVO (256),
+  CARREGAR_ERRO (-1), CARREGAR_SEM_ARQUIVO (0), CARREGAR_OK (1),
+  CARREGAR_VAZIO (2).
+
+- Secao 2 (Menu / Interface):
+  - int perguntarSimNao(char pergunta[])
+
+- Secao 8 (Persistencia .txt):
+  - int  lerCampoArquivo(FILE *arq, const char chave[], char valor[], int capacidade)
+  - int  lerInteiroArquivo(FILE *arq, const char chave[], int *destino)
+  - int  lerDoubleArquivo(FILE *arq, const char chave[], double *destino)
+  - int  lerDataArquivo(FILE *arq, const char chave[], Data *destino)
+  - void escreverDataArquivo(FILE *arq, const char chave[], Data data)
+  - void salvarUsuarioArquivo(FILE *arq, const Usuario *u, int numero)
+  - int  salvarUsuariosArquivo(const char nomeArquivo[], const Usuario lista[], int quantidade)
+  - int  carregarUsuarioArquivo(FILE *arq, Usuario *u)
+  - int  carregarUsuariosArquivo(const char nomeArquivo[], Usuario lista[], int *quantidade)
+  - void carregarDadosAoIniciar(void)
+  - int  salvarDadosComAviso(void)
+  - void perguntarSalvarAoSair(void)
+
+2. ALTERACOES NA main()
+------------------------------------------------------------------------
+- Abertura: chama carregarDadosAoIniciar() antes do laco principal.
+- Tela sem usuarios: textos mais claros ("Ainda nao ha ninguem
+  cadastrado. Vamos comecar?" e "Criar meu primeiro usuario").
+- Tela com usuarios (TELA INICIAL): adicionada a opcao [3] Salvar meus
+  dados agora (chamando salvarDadosComAviso() + pausa()) e textos mais
+  simples e diretos.
+- Encerramento: chama relatorioGeralEncerramento() e, em seguida,
+  perguntarSalvarAoSair() (pergunta explicita Sim/Nao antes de gravar).
+
+3. VALIDACAO DE COMPILACAO E TESTES
+------------------------------------------------------------------------
+Compilador: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+Comando executado:
+  gcc -std=c89 -Wall -Wextra -pedantic "controleFinanças.c" -o /tmp/cf
+Resultado: 0 erros e 0 alertas (codigo de saida 0).
+Testado em diretorio temporario: arquivo inexistente, arquivo vazio,
+cadastro + despesa paga + investimento + evolucao, salvamento e
+carregamento round-trip (diff sem diferencas), opcao de nao salvar,
+respostas invalidas/s/n em perguntarSimNao e arquivo danificado.
