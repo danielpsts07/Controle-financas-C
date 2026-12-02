@@ -26,7 +26,7 @@ Definir o formato textual estruturado utilizado por `controleFinanças.c` para s
 | Chave | Tipo / Valor | Descrição |
 | :--- | :--- | :--- |
 | `VERSAO` | `int` (`1`) | Versão do formato (`VERSAO_ARQUIVO`). |
-| `QTD_USUARIOS` | `int` (`0..MAX_USUARIOS`) | Quantidade de usuários gravados no arquivo (`qtdUsuarios`). |
+| `QTD_USUARIOS` | `int` (`0..MAX_USUARIOS`) | Quantidade de usuários gravados no arquivo (`totalUsuariosCadastrados`). |
 | `FIM_ARQUIVO` | `int` (`1`) | Marcador obrigatório de fim de arquivo íntegro. |
 
 ### `Usuario` e `ContaBancaria`
@@ -157,7 +157,7 @@ FIM_ARQUIVO=1
 
 ## Comportamento do Carregamento (`load`)
 
-1. **Arquivo inexistente (`CARREGAR_SEM_ARQUIVO`):** inicializa com `qtdUsuarios = 0` sem exibir erro e segue direto para a tela `BEM-VINDO` para o primeiro cadastro.
+1. **Arquivo inexistente (`CARREGAR_SEM_ARQUIVO`):** inicializa com `totalUsuariosCadastrados = 0` sem exibir erro e segue direto para a tela `BEM-VINDO` para o primeiro cadastro.
 2. **Arquivo vazio ou `QTD_USUARIOS=0` (`CARREGAR_VAZIO`):** tratado sem falhas da mesma forma que arquivo inexistente.
 3. **Arquivo válido (`CARREGAR_OK`):** carrega todos os usuários na abertura do sistema, exibe a tela `BEM-VINDO DE VOLTA!` com a quantidade de pessoas cadastradas e aguarda `ENTER`.
 4. **Arquivo danificado ou versão incompatível (`CARREGAR_ERRO`):**

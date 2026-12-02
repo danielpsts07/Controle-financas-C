@@ -98,8 +98,8 @@ typedef struct {
    estado central compartilhado entre cadastro, login, menus, movimentacoes,
    despesas, investimentos e relatorios; mante-los globais evita propagar
    dois parametros extras em dezenas de funcoes de menu e operacao. */
-Usuario usuarios[MAX_USUARIOS];
-int qtdUsuarios = 0;
+Usuario usuariosCadastrados[MAX_USUARIOS];
+int totalUsuariosCadastrados = 0;
 
 /* ================================================================== */
 /* MENU: estrutura e funcoes de apoio                                  */
@@ -114,7 +114,7 @@ struct MenuOpcao {
 /* ================================================================== */
 
 /* --- 1. Utilitarios / Entrada / Data --- */
-int    lerInt(char msg[]);
+int    lerInt(char mensagem[]);
 int    lerLinha(char prompt[], char destino[], int capacidade);
 void   lerTexto(char prompt[], char destino[], int capacidade);
 int    lerDescricaoObrigatoria(char prompt[], char destino[], int capacidade);
@@ -125,7 +125,7 @@ void   trocarVirgulaPorPonto(char texto[]);
 int    interpretarData(char texto[], int *dia, int *mes, int *ano);
 int    dataValida(Data data);
 long   diaSerial(Data data);
-int    compararDatas(Data a, Data b);
+int    compararDatas(Data primeiraData, Data segundaData);
 int    dataAtualLocal(int *dia, int *mes, int *ano);
 int    diasNoMes(int mes, int ano);
 Data   somarDiasData(Data base, int dias);
@@ -136,13 +136,13 @@ Data   calcularProximoVencimento(Data base, int intervaloMeses, int intervaloDia
 void limparTela(void);
 void pausa(void);
 void cabecalho(char titulo[], char subtitulo[], const ContaBancaria *conta);
-int  opcaoExiste(struct MenuOpcao opcoes[], int n, int escolha);
-int  escolherOpcao(struct MenuOpcao opcoes[], char titulo[], char subtitulo[], const ContaBancaria *conta, int n);
+int  opcaoExiste(struct MenuOpcao opcoes[], int quantidadeOpcoes, int escolha);
+int  escolherOpcao(struct MenuOpcao opcoes[], char titulo[], char subtitulo[], const ContaBancaria *conta, int quantidadeOpcoes);
 int  perguntarSimNao(char pergunta[]);
-void menuInvestimentos(int idx);
-void menuDespesas(int idx);
-void menuRelatorio(int idx);
-void areaUsuario(int idx);
+void menuInvestimentos(int indiceUsuario);
+void menuDespesas(int indiceUsuario);
+void menuRelatorio(int indiceUsuario);
+void areaUsuario(int indiceUsuario);
 void menuConfigUsuarios(void);
 
 /* --- 3. Usuarios --- */
@@ -154,96 +154,96 @@ void removerUsuario(void);
 int  fazerLogin(void);
 
 /* --- 4. Movimentacoes --- */
-void cadastrarMovimentacao(Usuario *u);
-void exibirMovimentacoes(const Usuario *u);
+void cadastrarMovimentacao(Usuario *usuario);
+void exibirMovimentacoes(const Usuario *usuario);
 
 /* --- 5. Despesas --- */
-void atualizarDespesasFixas(Usuario *u, Data hoje);
-void cadastrarDespesaComTipo(Usuario *u, int fixa);
-void cadastrarDespesa(Usuario *u);
-void cadastrarDespesaFixa(Usuario *u);
-void exibirDespesas(Usuario *u);
-void exibirAvisos(Usuario *u, Data hoje);
-void pagarDespesa(Usuario *u);
+void atualizarDespesasFixas(Usuario *usuario, Data hoje);
+void cadastrarDespesaComTipo(Usuario *usuario, int despesaFixa);
+void cadastrarDespesa(Usuario *usuario);
+void cadastrarDespesaFixa(Usuario *usuario);
+void exibirDespesas(Usuario *usuario);
+void exibirAvisos(Usuario *usuario, Data hoje);
+void pagarDespesa(Usuario *usuario);
 
 /* --- 6. Investimentos --- */
 void   lerDataAtualizacao(Data *periodo);
-void   cadastrarInvestimento(Usuario *u);
-void   calcularRendimentos(Usuario *u);
-void   exibirInvestimentos(Usuario *u);
-void   evolucaoInvestimento(Usuario *u);
-void   sacarInvestimento(Usuario *u);
-void   listarInvestimentosParaEscolha(const Usuario *u);
-double calcularRendimentoInvestimento(Investimento inv);
+void   cadastrarInvestimento(Usuario *usuario);
+void   calcularRendimentos(Usuario *usuario);
+void   exibirInvestimentos(Usuario *usuario);
+void   evolucaoInvestimento(Usuario *usuario);
+void   sacarInvestimento(Usuario *usuario);
+void   listarInvestimentosParaEscolha(const Usuario *usuario);
+double calcularRendimentoInvestimento(Investimento investimento);
 
 /* --- 7. Relatorios --- */
-void   resumoBancario(const Usuario *u);
-void   gerarRelatorioTexto(Usuario *u);
+void   resumoBancario(const Usuario *usuario);
+void   gerarRelatorioTexto(Usuario *usuario);
 void   relatorioGeralEncerramento(void);
-void   calcularTotais(const Usuario *u, double *totalEntradas, double *totalSaidas);
+void   calcularTotais(const Usuario *usuario, double *totalEntradas, double *totalSaidas);
 double calcularSaldo(double dinheiroInicial, double totalEntradas, double totalSaidas);
 
 /* --- 8. Persistencia (.txt) --- */
-int  lerCampoArquivo(FILE *arq, const char chave[], char valor[], int capacidade);
-int  lerInteiroArquivo(FILE *arq, const char chave[], int *destino);
-int  lerDoubleArquivo(FILE *arq, const char chave[], double *destino);
-int  lerDataArquivo(FILE *arq, const char chave[], Data *destino);
-void escreverDataArquivo(FILE *arq, const char chave[], Data data);
-void salvarUsuarioArquivo(FILE *arq, const Usuario *u, int numero);
-int  salvarUsuariosArquivo(const char nomeArquivo[], const Usuario lista[], int quantidade);
-int  carregarUsuarioArquivo(FILE *arq, Usuario *u);
-int  carregarUsuariosArquivo(const char nomeArquivo[], Usuario lista[], int *quantidade);
+int  lerCampoArquivo(FILE *arquivo, const char chave[], char valor[], int capacidade);
+int  lerInteiroArquivo(FILE *arquivo, const char chave[], int *destino);
+int  lerDoubleArquivo(FILE *arquivo, const char chave[], double *destino);
+int  lerDataArquivo(FILE *arquivo, const char chave[], Data *destino);
+void escreverDataArquivo(FILE *arquivo, const char chave[], Data data);
+void salvarUsuarioArquivo(FILE *arquivo, const Usuario *usuario, int numero);
+int  salvarUsuariosArquivo(const char nomeArquivo[], const Usuario listaUsuarios[], int quantidadeUsuarios);
+int  carregarUsuarioArquivo(FILE *arquivo, Usuario *usuario);
+int  carregarUsuariosArquivo(const char nomeArquivo[], Usuario listaUsuarios[], int *quantidadeCarregada);
 void carregarDadosAoIniciar(void);
 int  salvarDadosComAviso(void);
 void perguntarSalvarAoSair(void);
 
 /* ================================================================== */
 
-int lerInt(char msg[])
+int lerInt(char mensagem[])
 {
-    char buf[64];
-    int i, inicio, fim, valido, estado;
+    char entrada[64];
+    int indiceCaractere, inicioNumero, fimNumero, numeroValido, resultadoLeitura;
     long valorLongo;
-    char *fimPtr;
+    char *fimConversao;
 
     for (;;) {
-        estado = lerLinha(msg, buf, sizeof buf);
-        if (estado == 0) return 0;
+        resultadoLeitura = lerLinha(mensagem, entrada, sizeof entrada);
+        if (resultadoLeitura == 0) return 0;
 
-        if (estado < 0) {
+        if (resultadoLeitura < 0) {
             printf("Entrada invalida. Digite apenas numeros.\n");
             continue;
         }
 
-        inicio = 0;
-        fim = (int)strlen(buf);
-        while (inicio < fim && isspace((unsigned char)buf[inicio]))
-            inicio++;
-        while (fim > inicio && isspace((unsigned char)buf[fim - 1]))
-            fim--;
+        inicioNumero = 0;
+        fimNumero = (int)strlen(entrada);
+        while (inicioNumero < fimNumero && isspace((unsigned char)entrada[inicioNumero]))
+            inicioNumero++;
+        while (fimNumero > inicioNumero && isspace((unsigned char)entrada[fimNumero - 1]))
+            fimNumero--;
 
-        valido = 1;
-        if (inicio == fim) {
-            valido = 0;
+        numeroValido = 1;
+        if (inicioNumero == fimNumero) {
+            numeroValido = 0;
         } else {
-            i = inicio;
-            if (buf[i] == '-' || buf[i] == '+')
-                i++;
-            if (i == fim) {
-                valido = 0;
+            indiceCaractere = inicioNumero;
+            if (entrada[indiceCaractere] == '-' || entrada[indiceCaractere] == '+')
+                indiceCaractere++;
+            if (indiceCaractere == fimNumero) {
+                numeroValido = 0;
             } else {
-                while (i < fim) {
-                    if (!isdigit((unsigned char)buf[i]))
-                        valido = 0;
-                    i++;
+                while (indiceCaractere < fimNumero) {
+                    if (!isdigit((unsigned char)entrada[indiceCaractere]))
+                        numeroValido = 0;
+                    indiceCaractere++;
                 }
             }
         }
 
-        if (valido) {
-            buf[fim] = '\0';
-            valorLongo = strtol(&buf[inicio], &fimPtr, 10);
-            if (*fimPtr == '\0' && valorLongo >= INT_MIN && valorLongo <= INT_MAX)
+        if (numeroValido) {
+            entrada[fimNumero] = '\0';
+            valorLongo = strtol(&entrada[inicioNumero], &fimConversao, 10);
+            if (*fimConversao == '\0' && valorLongo >= INT_MIN && valorLongo <= INT_MAX)
                 return (int)valorLongo;
         }
 
@@ -256,18 +256,18 @@ int dataValida(Data data)
     int diasPorMes[12] = {
         31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
     };
-    int limite;
+    int ultimoDiaDoMes;
 
     if (data.ano < 1 || data.mes < 1 || data.mes > 12 || data.dia < 1)
         return 0;
 
-    limite = diasPorMes[data.mes - 1];
+    ultimoDiaDoMes = diasPorMes[data.mes - 1];
     if (data.mes == 2 &&
         (data.ano % 400 == 0 ||
          (data.ano % 4 == 0 && data.ano % 100 != 0))) {
-        limite = 29;
+        ultimoDiaDoMes = 29;
     }
-    return data.dia <= limite;
+    return data.dia <= ultimoDiaDoMes;
 }
 
 long diaSerial(Data data)
@@ -275,49 +275,49 @@ long diaSerial(Data data)
     int diasPorMes[12] = {
         31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
     };
-    long total = 0;
-    int a, m;
+    long totalDias = 0;
+    int anoAnterior, mesAnterior;
 
-    for (a = 1; a < data.ano; a++) {
-        if (a % 400 == 0 || (a % 4 == 0 && a % 100 != 0))
-            total += 366;
+    for (anoAnterior = 1; anoAnterior < data.ano; anoAnterior++) {
+        if (anoAnterior % 400 == 0 || (anoAnterior % 4 == 0 && anoAnterior % 100 != 0))
+            totalDias += 366;
         else
-            total += 365;
+            totalDias += 365;
     }
 
-    for (m = 1; m < data.mes; m++) {
-        total += diasPorMes[m - 1];
-        if (m == 2 &&
+    for (mesAnterior = 1; mesAnterior < data.mes; mesAnterior++) {
+        totalDias += diasPorMes[mesAnterior - 1];
+        if (mesAnterior == 2 &&
             (data.ano % 400 == 0 ||
              (data.ano % 4 == 0 && data.ano % 100 != 0))) {
-            total += 1;
+            totalDias += 1;
         }
     }
 
-    total += data.dia;
-    return total;
+    totalDias += data.dia;
+    return totalDias;
 }
 
-int compararDatas(Data a, Data b)
+int compararDatas(Data primeiraData, Data segundaData)
 {
-    if (a.ano != b.ano) return a.ano < b.ano ? -1 : 1;
-    if (a.mes != b.mes) return a.mes < b.mes ? -1 : 1;
-    if (a.dia != b.dia) return a.dia < b.dia ? -1 : 1;
+    if (primeiraData.ano != segundaData.ano) return primeiraData.ano < segundaData.ano ? -1 : 1;
+    if (primeiraData.mes != segundaData.mes) return primeiraData.mes < segundaData.mes ? -1 : 1;
+    if (primeiraData.dia != segundaData.dia) return primeiraData.dia < segundaData.dia ? -1 : 1;
     return 0;
 }
 
 int dataAtualLocal(int *dia, int *mes, int *ano)
 {
     time_t agora;
-    struct tm *local;
+    struct tm *dataLocal;
 
     agora = time(NULL);
-    local = localtime(&agora);
-    if (local == NULL) return 0;
+    dataLocal = localtime(&agora);
+    if (dataLocal == NULL) return 0;
 
-    *dia = local->tm_mday;
-    *mes = local->tm_mon + 1;
-    *ano = local->tm_year + 1900;
+    *dia = dataLocal->tm_mday;
+    *mes = dataLocal->tm_mon + 1;
+    *ano = dataLocal->tm_year + 1900;
     return 1;
 }
 
@@ -326,13 +326,13 @@ int diasNoMes(int mes, int ano)
     int diasPorMes[12] = {
         31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
     };
-    int limite;
+    int ultimoDiaDoMes;
 
     if (mes < 1 || mes > 12) return 30;
-    limite = diasPorMes[mes - 1];
+    ultimoDiaDoMes = diasPorMes[mes - 1];
     if (mes == 2 && (ano % 400 == 0 || (ano % 4 == 0 && ano % 100 != 0)))
-        limite = 29;
-    return limite;
+        ultimoDiaDoMes = 29;
+    return ultimoDiaDoMes;
 }
 
 Data somarDiasData(Data base, int dias)
@@ -384,19 +384,19 @@ Data calcularProximoVencimento(Data base, int intervaloMeses, int intervaloDias)
 int lerLinha(char prompt[], char destino[], int capacidade)
 {
     int tamanho;
-    int proximo;
-    char *quebra;
+    int proximoCaractere;
+    char *quebraDeLinha;
 
     if (capacidade < 2) return 0;
     printf("%s", prompt);
     if (fgets(destino, capacidade, stdin) == NULL) return 0;
 
-    quebra = strchr(destino, '\n');
-    if (quebra == NULL) {
-        proximo = getchar();
-        if (proximo != '\n' && proximo != EOF) {
-            while (proximo != '\n' && proximo != EOF)
-                proximo = getchar();
+    quebraDeLinha = strchr(destino, '\n');
+    if (quebraDeLinha == NULL) {
+        proximoCaractere = getchar();
+        if (proximoCaractere != '\n' && proximoCaractere != EOF) {
+            while (proximoCaractere != '\n' && proximoCaractere != EOF)
+                proximoCaractere = getchar();
             return -1;
         }
     }
@@ -408,15 +408,15 @@ int lerLinha(char prompt[], char destino[], int capacidade)
 
 int lerDescricaoObrigatoria(char prompt[], char destino[], int capacidade)
 {
-    int estado;
+    int resultadoLeitura;
     int inicio;
     int fim;
-    int i;
+    int indiceCaractere;
 
     for (;;) {
-        estado = lerLinha(prompt, destino, capacidade);
-        if (estado == 0) return 0;
-        if (estado < 0) {
+        resultadoLeitura = lerLinha(prompt, destino, capacidade);
+        if (resultadoLeitura == 0) return 0;
+        if (resultadoLeitura < 0) {
             printf("Descricao muito longa. Use ate %d caracteres.\n",
                    capacidade - 1);
         } else {
@@ -430,8 +430,8 @@ int lerDescricaoObrigatoria(char prompt[], char destino[], int capacidade)
             if (inicio == fim) {
                 printf("A descricao nao pode ficar vazia.\n");
             } else {
-                for (i = 0; i < fim - inicio; i++) {
-                    destino[i] = destino[inicio + i];
+                for (indiceCaractere = 0; indiceCaractere < fim - inicio; indiceCaractere++) {
+                    destino[indiceCaractere] = destino[inicio + indiceCaractere];
                 }
                 destino[fim - inicio] = '\0';
                 return 1;
@@ -443,41 +443,41 @@ int lerDescricaoObrigatoria(char prompt[], char destino[], int capacidade)
 int interpretarData(char texto[], int *dia, int *mes, int *ano)
 {
     int tamanho;
-    int i;
-    Data candidata;
+    int indiceCaractere;
+    Data dataInformada;
 
     tamanho = (int)strlen(texto);
     if (tamanho != 10 || texto[2] != '/' || texto[5] != '/')
         return 0;
 
-    for (i = 0; i < 10; i++) {
-        if (i != 2 && i != 5 && !isdigit((unsigned char)texto[i]))
+    for (indiceCaractere = 0; indiceCaractere < 10; indiceCaractere++) {
+        if (indiceCaractere != 2 && indiceCaractere != 5 && !isdigit((unsigned char)texto[indiceCaractere]))
             return 0;
     }
 
-    candidata.dia = (texto[0] - '0') * 10 + (texto[1] - '0');
-    candidata.mes = (texto[3] - '0') * 10 + (texto[4] - '0');
-    candidata.ano = (texto[6] - '0') * 1000 +
+    dataInformada.dia = (texto[0] - '0') * 10 + (texto[1] - '0');
+    dataInformada.mes = (texto[3] - '0') * 10 + (texto[4] - '0');
+    dataInformada.ano = (texto[6] - '0') * 1000 +
                     (texto[7] - '0') * 100 +
                     (texto[8] - '0') * 10 +
                     (texto[9] - '0');
 
-    if (!dataValida(candidata)) return 0;
-    *dia = candidata.dia;
-    *mes = candidata.mes;
-    *ano = candidata.ano;
+    if (!dataValida(dataInformada)) return 0;
+    *dia = dataInformada.dia;
+    *mes = dataInformada.mes;
+    *ano = dataInformada.ano;
     return 1;
 }
 
 int lerDataObrigatoria(char prompt[], int *dia, int *mes, int *ano)
 {
     char entrada[32];
-    int estado;
+    int resultadoLeitura;
 
     for (;;) {
-        estado = lerLinha(prompt, entrada, sizeof entrada);
-        if (estado == 0) return 0;
-        if (estado < 0 || !interpretarData(entrada, dia, mes, ano)) {
+        resultadoLeitura = lerLinha(prompt, entrada, sizeof entrada);
+        if (resultadoLeitura == 0) return 0;
+        if (resultadoLeitura < 0 || !interpretarData(entrada, dia, mes, ano)) {
             printf("Data invalida. Informe uma data real no formato DD/MM/AAAA.\n");
         } else {
             return 1;
@@ -488,64 +488,64 @@ int lerDataObrigatoria(char prompt[], int *dia, int *mes, int *ano)
 int lerDouble(char prompt[], double *destino, int permiteNegativo, int permiteZero)
 {
     char entrada[64];
-    int estado;
-    int i, inicio, fim;
-    int pontos, temDigito, valido;
-    double valor;
+    int resultadoLeitura;
+    int indiceCaractere, inicioNumero, fimNumero;
+    int separadoresDecimais, temDigito, numeroValido;
+    double valorConvertido;
 
     for (;;) {
-        estado = lerLinha(prompt, entrada, sizeof entrada);
-        if (estado == 0) return 0;
+        resultadoLeitura = lerLinha(prompt, entrada, sizeof entrada);
+        if (resultadoLeitura == 0) return 0;
 
-        if (estado < 0) {
+        if (resultadoLeitura < 0) {
             printf("Valor invalido. Informe um numero valido.\n");
             continue;
         }
 
-        inicio = 0;
-        fim = (int)strlen(entrada);
-        while (inicio < fim && isspace((unsigned char)entrada[inicio]))
-            inicio++;
-        while (fim > inicio && isspace((unsigned char)entrada[fim - 1]))
-            fim--;
+        inicioNumero = 0;
+        fimNumero = (int)strlen(entrada);
+        while (inicioNumero < fimNumero && isspace((unsigned char)entrada[inicioNumero]))
+            inicioNumero++;
+        while (fimNumero > inicioNumero && isspace((unsigned char)entrada[fimNumero - 1]))
+            fimNumero--;
 
-        pontos = 0;
+        separadoresDecimais = 0;
         temDigito = 0;
-        valido = 1;
+        numeroValido = 1;
 
-        if (inicio == fim) {
-            valido = 0;
+        if (inicioNumero == fimNumero) {
+            numeroValido = 0;
         } else {
-            i = inicio;
-            if (entrada[i] == '-' || entrada[i] == '+') {
-                if (entrada[i] == '-' && !permiteNegativo)
-                    valido = 0;
-                i++;
+            indiceCaractere = inicioNumero;
+            if (entrada[indiceCaractere] == '-' || entrada[indiceCaractere] == '+') {
+                if (entrada[indiceCaractere] == '-' && !permiteNegativo)
+                    numeroValido = 0;
+                indiceCaractere++;
             }
 
-            while (i < fim) {
-                if (entrada[i] == ',')
-                    entrada[i] = '.';
+            while (indiceCaractere < fimNumero) {
+                if (entrada[indiceCaractere] == ',')
+                    entrada[indiceCaractere] = '.';
 
-                if (entrada[i] == '.') {
-                    pontos++;
-                    if (pontos > 1)
-                        valido = 0;
-                } else if (isdigit((unsigned char)entrada[i])) {
+                if (entrada[indiceCaractere] == '.') {
+                    separadoresDecimais++;
+                    if (separadoresDecimais > 1)
+                        numeroValido = 0;
+                } else if (isdigit((unsigned char)entrada[indiceCaractere])) {
                     temDigito = 1;
                 } else {
-                    valido = 0;
+                    numeroValido = 0;
                 }
-                i++;
+                indiceCaractere++;
             }
         }
 
-        if (valido && temDigito) {
-            entrada[fim] = '\0';
-            valor = atof(&entrada[inicio]);
-            if ((permiteNegativo || valor >= 0.0) &&
-                (permiteZero || valor > 0.0 || (permiteNegativo && valor < 0.0))) {
-                *destino = valor;
+        if (numeroValido && temDigito) {
+            entrada[fimNumero] = '\0';
+            valorConvertido = atof(&entrada[inicioNumero]);
+            if ((permiteNegativo || valorConvertido >= 0.0) &&
+                (permiteZero || valorConvertido > 0.0 || (permiteNegativo && valorConvertido < 0.0))) {
+                *destino = valorConvertido;
                 return 1;
             }
         }
@@ -569,7 +569,7 @@ double lerValorPositivo(char prompt[])
 
 void lerTexto(char prompt[], char destino[], int capacidade)
 {
-    int c;
+    int caractereDescartado;
 
     printf("%s", prompt);
     if (fgets(destino, capacidade, stdin) == NULL) {
@@ -577,18 +577,18 @@ void lerTexto(char prompt[], char destino[], int capacidade)
         return;
     }
     if (strchr(destino, '\n') == NULL) {   /* linha maior que o campo: descarta o resto */
-        c = getchar();
-        while (c != '\n' && c != EOF)
-            c = getchar();
+        caractereDescartado = getchar();
+        while (caractereDescartado != '\n' && caractereDescartado != EOF)
+            caractereDescartado = getchar();
     }
     destino[strcspn(destino, "\r\n")] = '\0';
 }
 
 void trocarVirgulaPorPonto(char texto[])
 {
-    int k;
-    for (k = 0; texto[k] != '\0'; k++) {
-        if (texto[k] == ',') texto[k] = '.';
+    int indiceCaractere;
+    for (indiceCaractere = 0; texto[indiceCaractere] != '\0'; indiceCaractere++) {
+        if (texto[indiceCaractere] == ',') texto[indiceCaractere] = '.';
     }
 }
 
@@ -603,11 +603,11 @@ void limparTela(void)
 
 void pausa(void)
 {
-    int c;
+    int caractereLido;
     printf("\nPressione ENTER para continuar...");
-    c = getchar();
-    while (c != '\n' && c != EOF)
-        c = getchar();
+    caractereLido = getchar();
+    while (caractereLido != '\n' && caractereLido != EOF)
+        caractereLido = getchar();
 }
 
 void cabecalho(char titulo[], char subtitulo[], const ContaBancaria *conta)
@@ -628,29 +628,29 @@ void cabecalho(char titulo[], char subtitulo[], const ContaBancaria *conta)
 }
 
 /* Confere se o codigo digitado existe no vetor de opcoes */
-int opcaoExiste(struct MenuOpcao opcoes[], int n, int escolha)
+int opcaoExiste(struct MenuOpcao opcoes[], int quantidadeOpcoes, int escolha)
 {
-    int i;
-    for (i = 0; i < n; i++)
-        if (opcoes[i].codigo == escolha)
+    int indiceOpcao;
+    for (indiceOpcao = 0; indiceOpcao < quantidadeOpcoes; indiceOpcao++)
+        if (opcoes[indiceOpcao].codigo == escolha)
             return 1;
     return 0;
 }
 
 /* Mostra as opcoes com laco e repete a leitura ate a escolha ser valida */
-int escolherOpcao(struct MenuOpcao opcoes[], char titulo[], char subtitulo[], const ContaBancaria *conta, int n)
+int escolherOpcao(struct MenuOpcao opcoes[], char titulo[], char subtitulo[], const ContaBancaria *conta, int quantidadeOpcoes)
 {
-    int i, escolha;
+    int indiceOpcao, escolha;
 
     for (;;) {
         limparTela();
         cabecalho(titulo, subtitulo, conta);
-        for (i = 0; i < n; i++)
-            printf("  [%d] %s\n", opcoes[i].codigo, opcoes[i].nome);
+        for (indiceOpcao = 0; indiceOpcao < quantidadeOpcoes; indiceOpcao++)
+            printf("  [%d] %s\n", opcoes[indiceOpcao].codigo, opcoes[indiceOpcao].nome);
         printf("------------------------------------------\n");
 
         escolha = lerInt("Escolha uma opcao: ");
-        if (opcaoExiste(opcoes, n, escolha))
+        if (opcaoExiste(opcoes, quantidadeOpcoes, escolha))
             return escolha;
 
         printf("Opcao invalida! Tente novamente.\n");
@@ -663,7 +663,7 @@ int escolherOpcao(struct MenuOpcao opcoes[], char titulo[], char subtitulo[], co
 int perguntarSimNao(char pergunta[])
 {
     char entrada[64];
-    int i, c;
+    int indiceResposta, caractereResposta;
     for (;;) {
         printf("%s\n", pergunta);
         printf("  [1] Sim\n");
@@ -671,13 +671,13 @@ int perguntarSimNao(char pergunta[])
         printf("Digite 1 ou 2 e aperte ENTER: ");
         if (fgets(entrada, sizeof entrada, stdin) == NULL) return 0;
         if (strchr(entrada, '\n') == NULL) {            /* descarta o excesso */
-            c = getchar();
-            while (c != '\n' && c != EOF) c = getchar();
+            caractereResposta = getchar();
+            while (caractereResposta != '\n' && caractereResposta != EOF) caractereResposta = getchar();
         }
-        i = 0;
-        while (entrada[i] != '\0' && isspace((unsigned char)entrada[i])) i++;
-        if (entrada[i] == '1' || entrada[i] == 's' || entrada[i] == 'S') return 1;
-        if (entrada[i] == '2' || entrada[i] == 'n' || entrada[i] == 'N') return 0;
+        indiceResposta = 0;
+        while (entrada[indiceResposta] != '\0' && isspace((unsigned char)entrada[indiceResposta])) indiceResposta++;
+        if (entrada[indiceResposta] == '1' || entrada[indiceResposta] == 's' || entrada[indiceResposta] == 'S') return 1;
+        if (entrada[indiceResposta] == '2' || entrada[indiceResposta] == 'n' || entrada[indiceResposta] == 'N') return 0;
         printf("\nNao entendi sua resposta. Digite 1 para SIM ou 2 para NAO.\n\n");
     }
 }
@@ -688,7 +688,7 @@ int perguntarSimNao(char pergunta[])
 
 void lerNomeUsuario(char nome[], int capacidade)
 {
-    int i;
+    int indiceUsuario;
     int nomeRepetido;
 
     do {
@@ -698,8 +698,8 @@ void lerNomeUsuario(char nome[], int capacidade)
             return;
         }
 
-        for (i = 0; i < qtdUsuarios; i++) {
-            if (strcmp(usuarios[i].nome, nome) == 0) {
+        for (indiceUsuario = 0; indiceUsuario < totalUsuariosCadastrados; indiceUsuario++) {
+            if (strcmp(usuariosCadastrados[indiceUsuario].nome, nome) == 0) {
                 printf("Erro: Nome de usuario ja existe!\n");
                 nomeRepetido = 1;
                 break;
@@ -733,30 +733,30 @@ void lerTipoConta(char tipo[])
 
 void lerSenhaUsuario(char senha[], int capacidade)
 {
-    int i;
+    int indiceCaractere;
     int senhaValida;
-    int estado;
+    int resultadoLeitura;
 
     do {
         int temEspaco = 0;
         int qtdCaracteres = 0;
         senhaValida = 1;
 
-        estado = lerLinha("Crie uma senha (minimo 4 caracteres, sem espacos): ",
+        resultadoLeitura = lerLinha("Crie uma senha (minimo 4 caracteres, sem espacos): ",
                           senha, capacidade);
-        if (estado == 0) {
+        if (resultadoLeitura == 0) {
             senha[0] = '\0';
             return;
         }
-        if (estado < 0) {
+        if (resultadoLeitura < 0) {
             printf("Erro: Senha muito longa! Use ate %d caracteres.\n",
                    capacidade - 1);
             senhaValida = 0;
             continue;
         }
 
-        for (i = 0; senha[i] != '\0'; i++) {
-            if (isspace((unsigned char)senha[i])) {
+        for (indiceCaractere = 0; senha[indiceCaractere] != '\0'; indiceCaractere++) {
+            if (isspace((unsigned char)senha[indiceCaractere])) {
                 temEspaco = 1;
             }
             qtdCaracteres++;
@@ -777,42 +777,42 @@ void lerSenhaUsuario(char senha[], int capacidade)
    usuarios cadastrados). */
 void cadastrarUsuario(void)
 {
-    int i;
+    int indiceUsuario;
     int contaRepetida;
-    int primeiro = (qtdUsuarios == 0);
+    int primeiroCadastro = (totalUsuariosCadastrados == 0);
 
-    if (qtdUsuarios >= MAX_USUARIOS) {
+    if (totalUsuariosCadastrados >= MAX_USUARIOS) {
         printf("\nLimite maximo de usuarios atingido!\n");
         return;
     }
 
-    lerNomeUsuario(usuarios[qtdUsuarios].nome, TAM_TEXTO);
-    if (usuarios[qtdUsuarios].nome[0] == '\0')
+    lerNomeUsuario(usuariosCadastrados[totalUsuariosCadastrados].nome, TAM_TEXTO);
+    if (usuariosCadastrados[totalUsuariosCadastrados].nome[0] == '\0')
         return;
 
     if (!lerDouble("Quantidade de dinheiro total inicial (ex: 1000, 0 ou -50): R$ ",
-                   &usuarios[qtdUsuarios].conta.dinheiroInicial, 1, 1)) {
+                   &usuariosCadastrados[totalUsuariosCadastrados].conta.dinheiroInicial, 1, 1)) {
         return;
     }
 
     do {
-        usuarios[qtdUsuarios].conta.agencia = lerInt("Numero da agencia: ");
-        if (usuarios[qtdUsuarios].conta.agencia <= 0) {
+        usuariosCadastrados[totalUsuariosCadastrados].conta.agencia = lerInt("Numero da agencia: ");
+        if (usuariosCadastrados[totalUsuariosCadastrados].conta.agencia <= 0) {
             printf("Erro: Informe uma agencia maior que zero!\n");
         }
-    } while (usuarios[qtdUsuarios].conta.agencia <= 0);
+    } while (usuariosCadastrados[totalUsuariosCadastrados].conta.agencia <= 0);
 
     do {
         contaRepetida = 0;
-        usuarios[qtdUsuarios].conta.numeroConta = lerInt("Numero da conta bancaria: ");
+        usuariosCadastrados[totalUsuariosCadastrados].conta.numeroConta = lerInt("Numero da conta bancaria: ");
 
-        if (usuarios[qtdUsuarios].conta.numeroConta <= 0) {
+        if (usuariosCadastrados[totalUsuariosCadastrados].conta.numeroConta <= 0) {
             printf("Erro: O numero da conta deve ser maior que zero!\n");
             contaRepetida = 1;
         } else {
-            for (i = 0; i < qtdUsuarios; i++) {
-                if (usuarios[i].conta.numeroConta ==
-                    usuarios[qtdUsuarios].conta.numeroConta) {
+            for (indiceUsuario = 0; indiceUsuario < totalUsuariosCadastrados; indiceUsuario++) {
+                if (usuariosCadastrados[indiceUsuario].conta.numeroConta ==
+                    usuariosCadastrados[totalUsuariosCadastrados].conta.numeroConta) {
                     printf("Erro: Numero de conta ja existe!\n");
                     contaRepetida = 1;
                     break;
@@ -821,18 +821,18 @@ void cadastrarUsuario(void)
         }
     } while (contaRepetida == 1);
 
-    lerTipoConta(usuarios[qtdUsuarios].conta.tipo);
-    lerSenhaUsuario(usuarios[qtdUsuarios].senha, 30);
-    if (usuarios[qtdUsuarios].senha[0] == '\0')
+    lerTipoConta(usuariosCadastrados[totalUsuariosCadastrados].conta.tipo);
+    lerSenhaUsuario(usuariosCadastrados[totalUsuariosCadastrados].senha, 30);
+    if (usuariosCadastrados[totalUsuariosCadastrados].senha[0] == '\0')
         return;
 
-    usuarios[qtdUsuarios].qtdRegistros = 0;
-    usuarios[qtdUsuarios].qtdInvestimentos = 0;
-    usuarios[qtdUsuarios].qtdHistoricos = 0;
-    usuarios[qtdUsuarios].qtdDespesas = 0;
-    qtdUsuarios++;
+    usuariosCadastrados[totalUsuariosCadastrados].qtdRegistros = 0;
+    usuariosCadastrados[totalUsuariosCadastrados].qtdInvestimentos = 0;
+    usuariosCadastrados[totalUsuariosCadastrados].qtdHistoricos = 0;
+    usuariosCadastrados[totalUsuariosCadastrados].qtdDespesas = 0;
+    totalUsuariosCadastrados++;
 
-    if (primeiro)
+    if (primeiroCadastro)
         printf("\nPrimeiro usuario criado com sucesso!\n");
     else
         printf("\nUsuario cadastrado com sucesso!\n");
@@ -840,42 +840,42 @@ void cadastrarUsuario(void)
 
 void removerUsuario(void)
 {
-    int i;
-    int idxRemover;
-    int estado;
+    int indiceUsuario;
+    int indiceUsuarioRemovido;
+    int resultadoLeitura;
     char senhaConfirmacao[30];
 
-    if (qtdUsuarios == 0) {
+    if (totalUsuariosCadastrados == 0) {
         printf("\nNenhum usuario para remover.\n");
         return;
     }
 
     printf("\n--- REMOVER USUARIO ---\n");
-    for (i = 0; i < qtdUsuarios; i++) {
-        printf("%d - %s\n", i + 1, usuarios[i].nome);
+    for (indiceUsuario = 0; indiceUsuario < totalUsuariosCadastrados; indiceUsuario++) {
+        printf("%d - %s\n", indiceUsuario + 1, usuariosCadastrados[indiceUsuario].nome);
     }
     printf("0 - Cancelar\n");
-    idxRemover = lerInt("\nEscolha o usuario que deseja remover: ") - 1;
+    indiceUsuarioRemovido = lerInt("\nEscolha o usuario que deseja remover: ") - 1;
 
-    if (idxRemover >= 0 && idxRemover < qtdUsuarios) {
+    if (indiceUsuarioRemovido >= 0 && indiceUsuarioRemovido < totalUsuariosCadastrados) {
         printf("Digite a senha do usuario '%s' para confirmar a remocao: ",
-               usuarios[idxRemover].nome);
-        estado = lerLinha("", senhaConfirmacao, sizeof senhaConfirmacao);
-        if (estado <= 0) {
+               usuariosCadastrados[indiceUsuarioRemovido].nome);
+        resultadoLeitura = lerLinha("", senhaConfirmacao, sizeof senhaConfirmacao);
+        if (resultadoLeitura <= 0) {
             printf("\nErro: Senha incorreta! O usuario nao foi removido.\n");
             return;
         }
 
-        if (strcmp(usuarios[idxRemover].senha, senhaConfirmacao) == 0) {
-            for (i = idxRemover; i < qtdUsuarios - 1; i++) {
-                usuarios[i] = usuarios[i + 1];
+        if (strcmp(usuariosCadastrados[indiceUsuarioRemovido].senha, senhaConfirmacao) == 0) {
+            for (indiceUsuario = indiceUsuarioRemovido; indiceUsuario < totalUsuariosCadastrados - 1; indiceUsuario++) {
+                usuariosCadastrados[indiceUsuario] = usuariosCadastrados[indiceUsuario + 1];
             }
-            qtdUsuarios--;
+            totalUsuariosCadastrados--;
             printf("\nUsuario removido com sucesso!\n");
         } else {
             printf("\nErro: Senha incorreta! O usuario nao foi removido.\n");
         }
-    } else if (idxRemover != -1) {
+    } else if (indiceUsuarioRemovido != -1) {
         printf("\nUsuario invalido!\n");
     }
 }
@@ -883,40 +883,40 @@ void removerUsuario(void)
 /* Devolve o indice do usuario logado, ou -1 se o login nao ocorrer */
 int fazerLogin(void)
 {
-    int i;
-    int idxLogin;
-    int estado;
+    int indiceUsuario;
+    int indiceUsuarioSelecionado;
+    int resultadoLeitura;
     char senhaTentativa[30];
 
     printf("\n--- ESCOLHA O USUARIO PARA LOGIN ---\n");
-    for (i = 0; i < qtdUsuarios; i++) {
+    for (indiceUsuario = 0; indiceUsuario < totalUsuariosCadastrados; indiceUsuario++) {
         printf("%d - %s (Conta %s: %d)\n",
-               i + 1,
-               usuarios[i].nome,
-               usuarios[i].conta.tipo,
-               usuarios[i].conta.numeroConta);
+               indiceUsuario + 1,
+               usuariosCadastrados[indiceUsuario].nome,
+               usuariosCadastrados[indiceUsuario].conta.tipo,
+               usuariosCadastrados[indiceUsuario].conta.numeroConta);
     }
     printf("0 - Cancelar\n");
-    idxLogin = lerInt("\nUsuario: ") - 1;
+    indiceUsuarioSelecionado = lerInt("\nUsuario: ") - 1;
 
-    if (idxLogin >= 0 && idxLogin < qtdUsuarios) {
-        printf("Digite a senha de '%s': ", usuarios[idxLogin].nome);
-        estado = lerLinha("", senhaTentativa, sizeof senhaTentativa);
-        if (estado <= 0) {
+    if (indiceUsuarioSelecionado >= 0 && indiceUsuarioSelecionado < totalUsuariosCadastrados) {
+        printf("Digite a senha de '%s': ", usuariosCadastrados[indiceUsuarioSelecionado].nome);
+        resultadoLeitura = lerLinha("", senhaTentativa, sizeof senhaTentativa);
+        if (resultadoLeitura <= 0) {
             printf("\nErro: Senha incorreta!\n");
             pausa();
             return -1;
         }
 
-        if (strcmp(usuarios[idxLogin].senha, senhaTentativa) == 0) {
+        if (strcmp(usuariosCadastrados[indiceUsuarioSelecionado].senha, senhaTentativa) == 0) {
             printf("\nLogin realizado com sucesso! Bem-vindo(a), %s.\n",
-                   usuarios[idxLogin].nome);
-            return idxLogin;
+                   usuariosCadastrados[indiceUsuarioSelecionado].nome);
+            return indiceUsuarioSelecionado;
         } else {
             printf("\nErro: Senha incorreta!\n");
             pausa();
         }
-    } else if (idxLogin != -1) {
+    } else if (indiceUsuarioSelecionado != -1) {
         printf("\nUsuario invalido!\n");
         pausa();
     }
@@ -926,48 +926,48 @@ int fazerLogin(void)
 /* ================================================================== */
 /* MOVIMENTACOES / DESPESAS                                            */
 /* ================================================================== */
-void cadastrarMovimentacao(Usuario *u)
+void cadastrarMovimentacao(Usuario *usuario)
 {
-    int k;
+    int indiceCaractere;
     double valorLido;
-    int pos;
+    int indiceRegistro;
 
-    if (u->qtdRegistros < MAX_REGISTROS) {
-        pos = u->qtdRegistros;
+    if (usuario->qtdRegistros < MAX_REGISTROS) {
+        indiceRegistro = usuario->qtdRegistros;
 
         if (!lerDescricaoObrigatoria("\nDescricao: ",
-                                     u->registros[pos].descricao, TAM_TEXTO)) {
+                                     usuario->registros[indiceRegistro].descricao, TAM_TEXTO)) {
             return;
         }
 
         do {
             if (!lerDescricaoObrigatoria("Tipo (Entrada ou Saida): ",
-                                         u->registros[pos].tipo, 20)) {
+                                         usuario->registros[indiceRegistro].tipo, 20)) {
                 return;
             }
 
-            for (k = 0; u->registros[pos].tipo[k] != '\0'; k++) {
-                u->registros[pos].tipo[k] =
-                    (char)tolower((unsigned char)u->registros[pos].tipo[k]);
+            for (indiceCaractere = 0; usuario->registros[indiceRegistro].tipo[indiceCaractere] != '\0'; indiceCaractere++) {
+                usuario->registros[indiceRegistro].tipo[indiceCaractere] =
+                    (char)tolower((unsigned char)usuario->registros[indiceRegistro].tipo[indiceCaractere]);
             }
 
-            if (strcmp(u->registros[pos].tipo, "entrada") != 0 &&
-                strcmp(u->registros[pos].tipo, "saida") != 0) {
+            if (strcmp(usuario->registros[indiceRegistro].tipo, "entrada") != 0 &&
+                strcmp(usuario->registros[indiceRegistro].tipo, "saida") != 0) {
                 printf("Erro: Tipo invalido! Digite Entrada ou Saida.\n");
             }
-        } while (strcmp(u->registros[pos].tipo, "entrada") != 0 &&
-                 strcmp(u->registros[pos].tipo, "saida") != 0);
+        } while (strcmp(usuario->registros[indiceRegistro].tipo, "entrada") != 0 &&
+                 strcmp(usuario->registros[indiceRegistro].tipo, "saida") != 0);
 
         if (!lerDescricaoObrigatoria("Status (Pago, Pendente etc.): ",
-                                     u->registros[pos].status, 30)) {
+                                     usuario->registros[indiceRegistro].status, 30)) {
             return;
         }
 
         valorLido = lerValorPositivo("Valor: R$ ");
         if (valorLido <= 0.0) return;
-        u->registros[pos].valor = valorLido;
+        usuario->registros[indiceRegistro].valor = valorLido;
 
-        u->qtdRegistros++;
+        usuario->qtdRegistros++;
 
         printf("\nMovimentacao cadastrada!\n");
 
@@ -976,107 +976,107 @@ void cadastrarMovimentacao(Usuario *u)
     }
 }
 
-void exibirMovimentacoes(const Usuario *u)
+void exibirMovimentacoes(const Usuario *usuario)
 {
-    int i;
-    if (u->qtdRegistros == 0) {
+    int indiceRegistro;
+    if (usuario->qtdRegistros == 0) {
         printf("\nNenhuma movimentacao cadastrada.\n");
     } else {
-        printf("\n===== MOVIMENTACOES DE %s =====\n", u->nome);
+        printf("\n===== MOVIMENTACOES DE %s =====\n", usuario->nome);
 
-        for (i = 0; i < u->qtdRegistros; i++) {
-            printf("\nRegistro %d\n", i + 1);
-            printf("Descricao: %s\n", u->registros[i].descricao);
-            printf("Tipo: %s\n", u->registros[i].tipo);
-            printf("Status: %s\n", u->registros[i].status);
-            printf("Valor: R$ %.2f\n", u->registros[i].valor);
+        for (indiceRegistro = 0; indiceRegistro < usuario->qtdRegistros; indiceRegistro++) {
+            printf("\nRegistro %d\n", indiceRegistro + 1);
+            printf("Descricao: %s\n", usuario->registros[indiceRegistro].descricao);
+            printf("Tipo: %s\n", usuario->registros[indiceRegistro].tipo);
+            printf("Status: %s\n", usuario->registros[indiceRegistro].status);
+            printf("Valor: R$ %.2f\n", usuario->registros[indiceRegistro].valor);
         }
     }
 }
 
-void atualizarDespesasFixas(Usuario *u, Data hoje)
+void atualizarDespesasFixas(Usuario *usuario, Data hoje)
 {
-    int i;
-    int novoReg;
-    Despesa *d;
+    int indiceDespesa;
+    int indiceNovoRegistro;
+    Despesa *despesa;
 
     if (!dataValida(hoje)) return;
 
-    for (i = 0; i < u->qtdDespesas; i++) {
-        d = &u->despesas[i];
-        if (d->fixa && d->paga && compararDatas(hoje, d->prazoPagamento) > 0) {
-            d->prazoPagamento = d->proximoVencimento;
-            d->proximoVencimento = calcularProximoVencimento(d->prazoPagamento, d->intervaloMeses, d->intervaloDias);
-            d->paga = 0;
-            d->dataPagamento.dia = 0;
-            d->dataPagamento.mes = 0;
-            d->dataPagamento.ano = 0;
+    for (indiceDespesa = 0; indiceDespesa < usuario->qtdDespesas; indiceDespesa++) {
+        despesa = &usuario->despesas[indiceDespesa];
+        if (despesa->fixa && despesa->paga && compararDatas(hoje, despesa->prazoPagamento) > 0) {
+            despesa->prazoPagamento = despesa->proximoVencimento;
+            despesa->proximoVencimento = calcularProximoVencimento(despesa->prazoPagamento, despesa->intervaloMeses, despesa->intervaloDias);
+            despesa->paga = 0;
+            despesa->dataPagamento.dia = 0;
+            despesa->dataPagamento.mes = 0;
+            despesa->dataPagamento.ano = 0;
 
-            if (u->qtdRegistros < MAX_REGISTROS) {
-                novoReg = u->qtdRegistros;
-                d->indiceRegistroRelatorio = novoReg;
-                strcpy(u->registros[novoReg].descricao, d->descricao);
-                strcpy(u->registros[novoReg].tipo, "saida");
-                strcpy(u->registros[novoReg].status, "Pendente");
-                u->registros[novoReg].valor = d->valor;
-                u->qtdRegistros++;
+            if (usuario->qtdRegistros < MAX_REGISTROS) {
+                indiceNovoRegistro = usuario->qtdRegistros;
+                despesa->indiceRegistroRelatorio = indiceNovoRegistro;
+                strcpy(usuario->registros[indiceNovoRegistro].descricao, despesa->descricao);
+                strcpy(usuario->registros[indiceNovoRegistro].tipo, "saida");
+                strcpy(usuario->registros[indiceNovoRegistro].status, "Pendente");
+                usuario->registros[indiceNovoRegistro].valor = despesa->valor;
+                usuario->qtdRegistros++;
             } else {
-                d->indiceRegistroRelatorio = -1;
+                despesa->indiceRegistroRelatorio = -1;
             }
         }
     }
 }
 
-void cadastrarDespesaComTipo(Usuario *u, int fixa)
+void cadastrarDespesaComTipo(Usuario *usuario, int despesaFixa)
 {
-    Despesa nova;
+    Despesa novaDespesa;
     int indiceRegistro;
     int ehMensal;
-    int unidade;
+    int unidadeIntervalo;
     int intervalo;
     double valorLido;
 
-    if (u->qtdDespesas >= MAX_DESPESAS ||
-        u->qtdRegistros >= MAX_REGISTROS) {
+    if (usuario->qtdDespesas >= MAX_DESPESAS ||
+        usuario->qtdRegistros >= MAX_REGISTROS) {
         printf("\nLimite de despesas ou movimentacoes atingido!\n");
         return;
     }
 
-    nova.id = 0;
-    nova.descricao[0] = '\0';
-    nova.valor = 0.0;
-    nova.prazoPagamento.dia = 0;
-    nova.prazoPagamento.mes = 0;
-    nova.prazoPagamento.ano = 0;
-    nova.paga = 0;
-    nova.dataPagamento.dia = 0;
-    nova.dataPagamento.mes = 0;
-    nova.dataPagamento.ano = 0;
-    nova.indiceRegistroRelatorio = -1;
-    nova.fixa = fixa ? 1 : 0;
-    nova.intervaloDias = 0;
-    nova.intervaloMeses = 0;
-    nova.proximoVencimento.dia = 0;
-    nova.proximoVencimento.mes = 0;
-    nova.proximoVencimento.ano = 0;
+    novaDespesa.id = 0;
+    novaDespesa.descricao[0] = '\0';
+    novaDespesa.valor = 0.0;
+    novaDespesa.prazoPagamento.dia = 0;
+    novaDespesa.prazoPagamento.mes = 0;
+    novaDespesa.prazoPagamento.ano = 0;
+    novaDespesa.paga = 0;
+    novaDespesa.dataPagamento.dia = 0;
+    novaDespesa.dataPagamento.mes = 0;
+    novaDespesa.dataPagamento.ano = 0;
+    novaDespesa.indiceRegistroRelatorio = -1;
+    novaDespesa.fixa = despesaFixa ? 1 : 0;
+    novaDespesa.intervaloDias = 0;
+    novaDespesa.intervaloMeses = 0;
+    novaDespesa.proximoVencimento.dia = 0;
+    novaDespesa.proximoVencimento.mes = 0;
+    novaDespesa.proximoVencimento.ano = 0;
 
     if (!lerDescricaoObrigatoria("\nDescricao da despesa: ",
-                                 nova.descricao, sizeof nova.descricao)) {
+                                 novaDespesa.descricao, sizeof novaDespesa.descricao)) {
         return;
     }
 
     valorLido = lerValorPositivo("Valor: R$ ");
     if (valorLido <= 0.0) return;
-    nova.valor = valorLido;
+    novaDespesa.valor = valorLido;
 
     if (!lerDataObrigatoria("Prazo de pagamento (DD/MM/AAAA): ",
-                            &nova.prazoPagamento.dia,
-                            &nova.prazoPagamento.mes,
-                            &nova.prazoPagamento.ano)) {
+                            &novaDespesa.prazoPagamento.dia,
+                            &novaDespesa.prazoPagamento.mes,
+                            &novaDespesa.prazoPagamento.ano)) {
         return;
     }
 
-    if (nova.fixa) {
+    if (novaDespesa.fixa) {
         do {
             ehMensal = lerInt("A cobranca e mensal? (1 - Sim / 2 - Nao): ");
             if (ehMensal != 1 && ehMensal != 2)
@@ -1084,122 +1084,122 @@ void cadastrarDespesaComTipo(Usuario *u, int fixa)
         } while (ehMensal != 1 && ehMensal != 2);
 
         if (ehMensal == 1) {
-            nova.intervaloMeses = 1;
+            novaDespesa.intervaloMeses = 1;
         } else {
             do {
-                unidade = lerInt("Intervalo em (1 - Dias / 2 - Meses): ");
-                if (unidade != 1 && unidade != 2)
+                unidadeIntervalo = lerInt("Intervalo em (1 - Dias / 2 - Meses): ");
+                if (unidadeIntervalo != 1 && unidadeIntervalo != 2)
                     printf("Opcao invalida. Digite 1 ou 2.\n");
-            } while (unidade != 1 && unidade != 2);
+            } while (unidadeIntervalo != 1 && unidadeIntervalo != 2);
 
             do {
                 intervalo = lerInt("Informe o intervalo (maior que 0): ");
                 if (intervalo <= 0 ||
-                    (unidade == 1 && intervalo > 3650) ||
-                    (unidade == 2 && intervalo > 120)) {
+                    (unidadeIntervalo == 1 && intervalo > 3650) ||
+                    (unidadeIntervalo == 2 && intervalo > 120)) {
                     printf("Intervalo invalido. Informe um valor entre 1 e %d.\n",
-                           unidade == 1 ? 3650 : 120);
+                           unidadeIntervalo == 1 ? 3650 : 120);
                 }
             } while (intervalo <= 0 ||
-                     (unidade == 1 && intervalo > 3650) ||
-                     (unidade == 2 && intervalo > 120));
+                     (unidadeIntervalo == 1 && intervalo > 3650) ||
+                     (unidadeIntervalo == 2 && intervalo > 120));
 
-            if (unidade == 1)
-                nova.intervaloDias = intervalo;
+            if (unidadeIntervalo == 1)
+                novaDespesa.intervaloDias = intervalo;
             else
-                nova.intervaloMeses = intervalo;
+                novaDespesa.intervaloMeses = intervalo;
         }
-        nova.proximoVencimento = calcularProximoVencimento(nova.prazoPagamento, nova.intervaloMeses, nova.intervaloDias);
+        novaDespesa.proximoVencimento = calcularProximoVencimento(novaDespesa.prazoPagamento, novaDespesa.intervaloMeses, novaDespesa.intervaloDias);
     } else {
-        nova.proximoVencimento = nova.prazoPagamento;
+        novaDespesa.proximoVencimento = novaDespesa.prazoPagamento;
     }
 
-    nova.id = u->qtdDespesas + 1;
-    nova.paga = 0;
-    indiceRegistro = u->qtdRegistros;
-    nova.indiceRegistroRelatorio = indiceRegistro;
+    novaDespesa.id = usuario->qtdDespesas + 1;
+    novaDespesa.paga = 0;
+    indiceRegistro = usuario->qtdRegistros;
+    novaDespesa.indiceRegistroRelatorio = indiceRegistro;
 
-    u->despesas[u->qtdDespesas] = nova;
-    strcpy(u->registros[indiceRegistro].descricao, nova.descricao);
-    strcpy(u->registros[indiceRegistro].tipo, "saida");
-    strcpy(u->registros[indiceRegistro].status, "Pendente");
-    u->registros[indiceRegistro].valor = nova.valor;
+    usuario->despesas[usuario->qtdDespesas] = novaDespesa;
+    strcpy(usuario->registros[indiceRegistro].descricao, novaDespesa.descricao);
+    strcpy(usuario->registros[indiceRegistro].tipo, "saida");
+    strcpy(usuario->registros[indiceRegistro].status, "Pendente");
+    usuario->registros[indiceRegistro].valor = novaDespesa.valor;
 
-    u->qtdDespesas++;
-    u->qtdRegistros++;
+    usuario->qtdDespesas++;
+    usuario->qtdRegistros++;
 
-    if (nova.fixa) {
+    if (novaDespesa.fixa) {
         printf("\nDespesa fixa cadastrada com vencimento em %02d/%02d/%04d.\n",
-               nova.prazoPagamento.dia,
-               nova.prazoPagamento.mes,
-               nova.prazoPagamento.ano);
+               novaDespesa.prazoPagamento.dia,
+               novaDespesa.prazoPagamento.mes,
+               novaDespesa.prazoPagamento.ano);
         printf("Proximo ciclo previsto: %02d/%02d/%04d.\n",
-               nova.proximoVencimento.dia,
-               nova.proximoVencimento.mes,
-               nova.proximoVencimento.ano);
+               novaDespesa.proximoVencimento.dia,
+               novaDespesa.proximoVencimento.mes,
+               novaDespesa.proximoVencimento.ano);
     } else {
         printf("\nDespesa cadastrada com vencimento em %02d/%02d/%04d.\n",
-               nova.prazoPagamento.dia,
-               nova.prazoPagamento.mes,
-               nova.prazoPagamento.ano);
+               novaDespesa.prazoPagamento.dia,
+               novaDespesa.prazoPagamento.mes,
+               novaDespesa.prazoPagamento.ano);
     }
 }
 
-void cadastrarDespesa(Usuario *u)
+void cadastrarDespesa(Usuario *usuario)
 {
-    cadastrarDespesaComTipo(u, 0);
+    cadastrarDespesaComTipo(usuario, 0);
 }
 
-void cadastrarDespesaFixa(Usuario *u)
+void cadastrarDespesaFixa(Usuario *usuario)
 {
-    cadastrarDespesaComTipo(u, 1);
+    cadastrarDespesaComTipo(usuario, 1);
 }
 
-void exibirDespesas(Usuario *u)
+void exibirDespesas(Usuario *usuario)
 {
-    int i;
+    int indiceDespesa;
     Data hoje;
-    Despesa d;
+    Despesa despesa;
 
     if (dataAtualLocal(&hoje.dia, &hoje.mes, &hoje.ano))
-        atualizarDespesasFixas(u, hoje);
+        atualizarDespesasFixas(usuario, hoje);
 
-    if (u->qtdDespesas == 0) {
+    if (usuario->qtdDespesas == 0) {
         printf("\nNenhuma despesa com vencimento cadastrada.\n");
         return;
     }
 
-    printf("\n===== DESPESAS DE %s =====\n", u->nome);
-    for (i = 0; i < u->qtdDespesas; i++) {
-        d = u->despesas[i];
+    printf("\n===== DESPESAS DE %s =====\n", usuario->nome);
+    for (indiceDespesa = 0; indiceDespesa < usuario->qtdDespesas; indiceDespesa++) {
+        despesa = usuario->despesas[indiceDespesa];
         printf("\nID: %d | %s | R$ %.2f",
-               d.id,
-               d.descricao,
-               d.valor);
-        if (d.fixa) {
-            if (d.intervaloMeses == 1)
+               despesa.id,
+               despesa.descricao,
+               despesa.valor);
+        if (despesa.fixa) {
+            if (despesa.intervaloMeses == 1)
                 printf(" [FIXA - Mensal]\n");
-            else if (d.intervaloMeses > 1)
-                printf(" [FIXA - A cada %d meses]\n", d.intervaloMeses);
+            else if (despesa.intervaloMeses > 1)
+                printf(" [FIXA - A cada %d meses]\n", despesa.intervaloMeses);
             else
-                printf(" [FIXA - A cada %d dias]\n", d.intervaloDias);
+                printf(" [FIXA - A cada %d dias]\n", despesa.intervaloDias);
         } else {
             printf("\n");
         }
         printf("Vencimento: %02d/%02d/%04d\n",
-               d.prazoPagamento.dia,
-               d.prazoPagamento.mes,
-               d.prazoPagamento.ano);
-        if (d.paga) {
+               despesa.prazoPagamento.dia,
+               despesa.prazoPagamento.mes,
+               despesa.prazoPagamento.ano);
+        if (despesa.paga) {
             printf("Status: [PAGO] | Data de pagamento: %02d/%02d/%04d\n",
-                   d.dataPagamento.dia,
-                   d.dataPagamento.mes,
-                   d.dataPagamento.ano);
-            if (d.fixa) {
+                   despesa.dataPagamento.dia,
+                   despesa.dataPagamento.mes,
+                   despesa.dataPagamento.ano);
+            if (despesa.fixa) {
                 printf("Proximo pagamento: %02d/%02d/%04d\n",
-                       d.proximoVencimento.dia,
-                       d.proximoVencimento.mes,
-                       d.proximoVencimento.ano);
+                       despesa.proximoVencimento.dia,
+                       despesa.proximoVencimento.mes,
+                       despesa.proximoVencimento.ano);
             }
         } else {
             printf("Status: Pendente\n");
@@ -1207,13 +1207,13 @@ void exibirDespesas(Usuario *u)
     }
 }
 
-void exibirAvisos(Usuario *u, Data hoje)
+void exibirAvisos(Usuario *usuario, Data hoje)
 {
-    int i;
-    int encontrou;
-    int comparacao;
-    int dias;
-    long diferenca;
+    int indiceDespesa;
+    int exibiuAviso;
+    int comparacaoVencimento;
+    int diasAteVencimento;
+    long diferencaEmDias;
     long serialHoje;
 
     if (!dataValida(hoje)) {
@@ -1221,72 +1221,72 @@ void exibirAvisos(Usuario *u, Data hoje)
         return;
     }
 
-    atualizarDespesasFixas(u, hoje);
+    atualizarDespesasFixas(usuario, hoje);
 
-    encontrou = 0;
+    exibiuAviso = 0;
     serialHoje = diaSerial(hoje);
     printf("\n===== AVISOS DE VENCIMENTO =====\n");
-    for (i = 0; i < u->qtdDespesas; i++) {
-        if (u->despesas[i].paga == 0) {
-            comparacao = compararDatas(u->despesas[i].prazoPagamento, hoje);
-            diferenca = diaSerial(u->despesas[i].prazoPagamento) - serialHoje;
+    for (indiceDespesa = 0; indiceDespesa < usuario->qtdDespesas; indiceDespesa++) {
+        if (usuario->despesas[indiceDespesa].paga == 0) {
+            comparacaoVencimento = compararDatas(usuario->despesas[indiceDespesa].prazoPagamento, hoje);
+            diferencaEmDias = diaSerial(usuario->despesas[indiceDespesa].prazoPagamento) - serialHoje;
 
-            if (!(comparacao > 0 && diferenca > 7)) {
-                encontrou = 1;
-                if (comparacao < 0) {
+            if (!(comparacaoVencimento > 0 && diferencaEmDias > 7)) {
+                exibiuAviso = 1;
+                if (comparacaoVencimento < 0) {
                     printf("VENCIDA | ");
-                } else if (comparacao == 0) {
+                } else if (comparacaoVencimento == 0) {
                     printf("VENCE HOJE | ");
                 } else {
-                    dias = (int)diferenca;
-                    printf("VENCE EM %d DIA(S) | ", dias);
+                    diasAteVencimento = (int)diferencaEmDias;
+                    printf("VENCE EM %d DIA(S) | ", diasAteVencimento);
                 }
                 printf("ID: %d | %s | R$ %.2f | Prazo: %02d/%02d/%04d\n",
-                       u->despesas[i].id,
-                       u->despesas[i].descricao,
-                       u->despesas[i].valor,
-                       u->despesas[i].prazoPagamento.dia,
-                       u->despesas[i].prazoPagamento.mes,
-                       u->despesas[i].prazoPagamento.ano);
+                       usuario->despesas[indiceDespesa].id,
+                       usuario->despesas[indiceDespesa].descricao,
+                       usuario->despesas[indiceDespesa].valor,
+                       usuario->despesas[indiceDespesa].prazoPagamento.dia,
+                       usuario->despesas[indiceDespesa].prazoPagamento.mes,
+                       usuario->despesas[indiceDespesa].prazoPagamento.ano);
             }
         }
     }
 
-    if (!encontrou)
+    if (!exibiuAviso)
         printf("Nenhuma despesa pendente vence nos proximos sete dias.\n");
 }
 
-void pagarDespesa(Usuario *u)
+void pagarDespesa(Usuario *usuario)
 {
-    int id;
-    int indice;
+    int idDespesa;
+    int indiceDespesa;
     int indiceRegistro;
     Data dataPagamento;
 
-    if (u->qtdDespesas == 0) {
+    if (usuario->qtdDespesas == 0) {
         printf("\nNenhuma despesa cadastrada para pagar.\n");
         return;
     }
 
-    exibirDespesas(u);
-    id = lerInt("\nID da despesa a pagar (0 para cancelar): ");
-    if (id == 0) return;
-    if (id < 1 || id > u->qtdDespesas) {
+    exibirDespesas(usuario);
+    idDespesa = lerInt("\nID da despesa a pagar (0 para cancelar): ");
+    if (idDespesa == 0) return;
+    if (idDespesa < 1 || idDespesa > usuario->qtdDespesas) {
         printf("\nID de despesa invalido.\n");
         return;
     }
 
-    indice = id - 1;
-    if (u->despesas[indice].paga) {
+    indiceDespesa = idDespesa - 1;
+    if (usuario->despesas[indiceDespesa].paga) {
         printf("\nEssa despesa ja foi paga em %02d/%02d/%04d.\n",
-               u->despesas[indice].dataPagamento.dia,
-               u->despesas[indice].dataPagamento.mes,
-               u->despesas[indice].dataPagamento.ano);
-        if (u->despesas[indice].fixa) {
+               usuario->despesas[indiceDespesa].dataPagamento.dia,
+               usuario->despesas[indiceDespesa].dataPagamento.mes,
+               usuario->despesas[indiceDespesa].dataPagamento.ano);
+        if (usuario->despesas[indiceDespesa].fixa) {
             printf("Proximo pagamento: %02d/%02d/%04d.\n",
-                   u->despesas[indice].proximoVencimento.dia,
-                   u->despesas[indice].proximoVencimento.mes,
-                   u->despesas[indice].proximoVencimento.ano);
+                   usuario->despesas[indiceDespesa].proximoVencimento.dia,
+                   usuario->despesas[indiceDespesa].proximoVencimento.mes,
+                   usuario->despesas[indiceDespesa].proximoVencimento.ano);
         }
         return;
     }
@@ -1298,29 +1298,29 @@ void pagarDespesa(Usuario *u)
         return;
     }
 
-    u->despesas[indice].dataPagamento = dataPagamento;
-    u->despesas[indice].paga = 1;
-    if (u->despesas[indice].fixa) {
-        u->despesas[indice].proximoVencimento =
-            calcularProximoVencimento(u->despesas[indice].prazoPagamento,
-                                      u->despesas[indice].intervaloMeses,
-                                      u->despesas[indice].intervaloDias);
+    usuario->despesas[indiceDespesa].dataPagamento = dataPagamento;
+    usuario->despesas[indiceDespesa].paga = 1;
+    if (usuario->despesas[indiceDespesa].fixa) {
+        usuario->despesas[indiceDespesa].proximoVencimento =
+            calcularProximoVencimento(usuario->despesas[indiceDespesa].prazoPagamento,
+                                      usuario->despesas[indiceDespesa].intervaloMeses,
+                                      usuario->despesas[indiceDespesa].intervaloDias);
     }
 
-    indiceRegistro = u->despesas[indice].indiceRegistroRelatorio;
-    if (indiceRegistro >= 0 && indiceRegistro < u->qtdRegistros)
-        strcpy(u->registros[indiceRegistro].status, "Pago");
+    indiceRegistro = usuario->despesas[indiceDespesa].indiceRegistroRelatorio;
+    if (indiceRegistro >= 0 && indiceRegistro < usuario->qtdRegistros)
+        strcpy(usuario->registros[indiceRegistro].status, "Pago");
 
     printf("\nDespesa \"%s\" marcada como [PAGO] em %02d/%02d/%04d.\n",
-           u->despesas[indice].descricao,
+           usuario->despesas[indiceDespesa].descricao,
            dataPagamento.dia,
            dataPagamento.mes,
            dataPagamento.ano);
-    if (u->despesas[indice].fixa) {
+    if (usuario->despesas[indiceDespesa].fixa) {
         printf("Proximo pagamento previsto: %02d/%02d/%04d.\n",
-               u->despesas[indice].proximoVencimento.dia,
-               u->despesas[indice].proximoVencimento.mes,
-               u->despesas[indice].proximoVencimento.ano);
+               usuario->despesas[indiceDespesa].proximoVencimento.dia,
+               usuario->despesas[indiceDespesa].proximoVencimento.mes,
+               usuario->despesas[indiceDespesa].proximoVencimento.ano);
     }
 }
 
@@ -1330,45 +1330,45 @@ void pagarDespesa(Usuario *u)
 
 /* Calcula o rendimento de um investimento (valorAtual - valorInicial).
    Recebe por valor pois apenas le os campos. */
-double calcularRendimentoInvestimento(Investimento inv)
+double calcularRendimentoInvestimento(Investimento investimento)
 {
-    return inv.valorAtual - inv.valorInicial;
+    return investimento.valorAtual - investimento.valorInicial;
 }
 
 /* Exibe a lista numerada de investimentos do usuario para o usuario
    escolher um (compartilhada por evolucaoInvestimento e sacarInvestimento). */
-void listarInvestimentosParaEscolha(const Usuario *u)
+void listarInvestimentosParaEscolha(const Usuario *usuario)
 {
-    int i;
-    for (i = 0; i < u->qtdInvestimentos; i++) {
+    int indiceInvestimento;
+    for (indiceInvestimento = 0; indiceInvestimento < usuario->qtdInvestimentos; indiceInvestimento++) {
         printf("%d - %s | Tipo: %s | Valor Atual: R$ %.2f | Status: %s\n",
-               i + 1,
-               u->investimentos[i].nome,
-               u->investimentos[i].tipo,
-               u->investimentos[i].valorAtual,
-               u->investimentos[i].status);
+               indiceInvestimento + 1,
+               usuario->investimentos[indiceInvestimento].nome,
+               usuario->investimentos[indiceInvestimento].tipo,
+               usuario->investimentos[indiceInvestimento].valorAtual,
+               usuario->investimentos[indiceInvestimento].status);
     }
 }
 
-void cadastrarInvestimento(Usuario *u)
+void cadastrarInvestimento(Usuario *usuario)
 {
-    int i, pos;
+    int indiceInvestimento, indiceNovoInvestimento;
     double valorLido;
 
-    if (u->qtdInvestimentos < MAX_INVESTIMENTOS) {
+    if (usuario->qtdInvestimentos < MAX_INVESTIMENTOS) {
         int invalido;
-        pos = u->qtdInvestimentos;
+        indiceNovoInvestimento = usuario->qtdInvestimentos;
 
         do {
             invalido = 0;
             if (!lerDescricaoObrigatoria("\nNome do investimento: ",
-                                         u->investimentos[pos].nome, TAM_TEXTO)) {
+                                         usuario->investimentos[indiceNovoInvestimento].nome, TAM_TEXTO)) {
                 return;
             }
 
-            for (i = 0; i < u->qtdInvestimentos; i++) {
-                if (strcmp(u->investimentos[i].nome,
-                           u->investimentos[pos].nome) == 0) {
+            for (indiceInvestimento = 0; indiceInvestimento < usuario->qtdInvestimentos; indiceInvestimento++) {
+                if (strcmp(usuario->investimentos[indiceInvestimento].nome,
+                           usuario->investimentos[indiceNovoInvestimento].nome) == 0) {
                     printf("Erro: Investimento ja cadastrado!\n");
                     invalido = 1;
                     break;
@@ -1377,21 +1377,21 @@ void cadastrarInvestimento(Usuario *u)
         } while (invalido == 1);
 
         if (!lerDescricaoObrigatoria("Tipo do investimento (ex: CDB, Tesouro, Acoes): ",
-                                     u->investimentos[pos].tipo, 30)) {
+                                     usuario->investimentos[indiceNovoInvestimento].tipo, 30)) {
             return;
         }
 
         valorLido = lerValorPositivo("Valor inicial: R$ ");
         if (valorLido <= 0.0) return;
-        u->investimentos[pos].valorInicial = valorLido;
+        usuario->investimentos[indiceNovoInvestimento].valorInicial = valorLido;
 
-        if (!lerDouble("Valor atual: R$ ", &u->investimentos[pos].valorAtual, 0, 1))
+        if (!lerDouble("Valor atual: R$ ", &usuario->investimentos[indiceNovoInvestimento].valorAtual, 0, 1))
             return;
 
-        u->investimentos[pos].rendimento = 0;
-        strcpy(u->investimentos[pos].status, "Ativo");
+        usuario->investimentos[indiceNovoInvestimento].rendimento = 0;
+        strcpy(usuario->investimentos[indiceNovoInvestimento].status, "Ativo");
 
-        u->qtdInvestimentos++;
+        usuario->qtdInvestimentos++;
 
         printf("\nInvestimento cadastrado!\n");
 
@@ -1400,44 +1400,44 @@ void cadastrarInvestimento(Usuario *u)
     }
 }
 
-void calcularRendimentos(Usuario *u)
+void calcularRendimentos(Usuario *usuario)
 {
-    int i;
-    if (u->qtdInvestimentos == 0) {
+    int indiceInvestimento;
+    if (usuario->qtdInvestimentos == 0) {
         printf("\nNenhum investimento cadastrado.\n");
     } else {
-        printf("\n===== RENDIMENTOS (%s) =====\n", u->nome);
+        printf("\n===== RENDIMENTOS (%s) =====\n", usuario->nome);
 
-        for (i = 0; i < u->qtdInvestimentos; i++) {
-            u->investimentos[i].rendimento =
-                calcularRendimentoInvestimento(u->investimentos[i]);
+        for (indiceInvestimento = 0; indiceInvestimento < usuario->qtdInvestimentos; indiceInvestimento++) {
+            usuario->investimentos[indiceInvestimento].rendimento =
+                calcularRendimentoInvestimento(usuario->investimentos[indiceInvestimento]);
 
-            printf("\nInvestimento: %s\n", u->investimentos[i].nome);
-            printf("Valor inicial: R$ %.2f\n", u->investimentos[i].valorInicial);
-            printf("Valor atual: R$ %.2f\n", u->investimentos[i].valorAtual);
-            printf("Rendimento: R$ %.2f\n", u->investimentos[i].rendimento);
+            printf("\nInvestimento: %s\n", usuario->investimentos[indiceInvestimento].nome);
+            printf("Valor inicial: R$ %.2f\n", usuario->investimentos[indiceInvestimento].valorInicial);
+            printf("Valor atual: R$ %.2f\n", usuario->investimentos[indiceInvestimento].valorAtual);
+            printf("Rendimento: R$ %.2f\n", usuario->investimentos[indiceInvestimento].rendimento);
         }
     }
 }
 
-void exibirInvestimentos(Usuario *u)
+void exibirInvestimentos(Usuario *usuario)
 {
-    int i;
-    if (u->qtdInvestimentos == 0) {
+    int indiceInvestimento;
+    if (usuario->qtdInvestimentos == 0) {
         printf("\nNenhum investimento cadastrado.\n");
     } else {
-        printf("\n===== EXIBIR INVESTIMENTOS (%s) =====\n", u->nome);
-        for (i = 0; i < u->qtdInvestimentos; i++) {
-            u->investimentos[i].rendimento =
-                calcularRendimentoInvestimento(u->investimentos[i]);
+        printf("\n===== EXIBIR INVESTIMENTOS (%s) =====\n", usuario->nome);
+        for (indiceInvestimento = 0; indiceInvestimento < usuario->qtdInvestimentos; indiceInvestimento++) {
+            usuario->investimentos[indiceInvestimento].rendimento =
+                calcularRendimentoInvestimento(usuario->investimentos[indiceInvestimento]);
 
-            printf("\nInvestimento %d\n", i + 1);
-            printf("Nome: %s\n", u->investimentos[i].nome);
-            printf("Tipo: %s\n", u->investimentos[i].tipo);
-            printf("Status: %s\n", u->investimentos[i].status);
-            printf("Valor Inicial: R$ %.2f\n", u->investimentos[i].valorInicial);
-            printf("Valor Atual: R$ %.2f\n", u->investimentos[i].valorAtual);
-            printf("Rendimento: R$ %.2f\n", u->investimentos[i].rendimento);
+            printf("\nInvestimento %d\n", indiceInvestimento + 1);
+            printf("Nome: %s\n", usuario->investimentos[indiceInvestimento].nome);
+            printf("Tipo: %s\n", usuario->investimentos[indiceInvestimento].tipo);
+            printf("Status: %s\n", usuario->investimentos[indiceInvestimento].status);
+            printf("Valor Inicial: R$ %.2f\n", usuario->investimentos[indiceInvestimento].valorInicial);
+            printf("Valor Atual: R$ %.2f\n", usuario->investimentos[indiceInvestimento].valorAtual);
+            printf("Rendimento: R$ %.2f\n", usuario->investimentos[indiceInvestimento].rendimento);
         }
     }
 }
@@ -1468,68 +1468,68 @@ void lerDataAtualizacao(Data *periodo)
     } while (!dataValida(*periodo));
 }
 
-void evolucaoInvestimento(Usuario *u)
+void evolucaoInvestimento(Usuario *usuario)
 {
-    int i;
+    int indiceHistorico;
     double somaEvolucao;
 
-    if (u->qtdInvestimentos == 0) {
+    if (usuario->qtdInvestimentos == 0) {
         printf("\nNenhum investimento cadastrado.\n");
-    } else if (u->qtdHistoricos >= MAX_HISTORICOS) {
+    } else if (usuario->qtdHistoricos >= MAX_HISTORICOS) {
         printf("\nLimite de registros de historico atingido!\n");
     } else {
-        int idxInv;
-        int posHist;
-        double taxa;
+        int indiceInvestimento;
+        int indiceNovoHistorico;
+        double taxaVariacao;
 
         printf("\n===== ACAO DO INVESTIMENTO NO TEMPO =====\n");
-        listarInvestimentosParaEscolha(u);
+        listarInvestimentosParaEscolha(usuario);
 
-        printf("\nEscolha o investimento (1 a %d): ", u->qtdInvestimentos);
-        idxInv = lerInt("") - 1;
+        printf("\nEscolha o investimento (1 a %d): ", usuario->qtdInvestimentos);
+        indiceInvestimento = lerInt("") - 1;
 
-        if (idxInv >= 0 && idxInv < u->qtdInvestimentos) {
-            posHist = u->qtdHistoricos;
+        if (indiceInvestimento >= 0 && indiceInvestimento < usuario->qtdInvestimentos) {
+            indiceNovoHistorico = usuario->qtdHistoricos;
 
-            lerDataAtualizacao(&u->historicos[posHist].periodo);
+            lerDataAtualizacao(&usuario->historicos[indiceNovoHistorico].periodo);
 
             do {
-                if (!lerDouble("Taxa de variacao no periodo (em %%): ", &taxa, 1, 1))
+                if (!lerDouble("Taxa de variacao no periodo (em %%): ", &taxaVariacao, 1, 1))
                     return;
-                if (taxa <= -100.0)
+                if (taxaVariacao <= -100.0)
                     printf("Erro: A taxa deve ser maior que -100%%.\n");
-            } while (taxa <= -100.0);
+            } while (taxaVariacao <= -100.0);
 
-            strcpy(u->historicos[posHist].nomeInvestimento,
-                   u->investimentos[idxInv].nome);
-            u->historicos[posHist].valorAnterior =
-                u->investimentos[idxInv].valorAtual;
-            u->historicos[posHist].evolucao =
-                u->investimentos[idxInv].valorAtual * (taxa / 100.0);
-            u->historicos[posHist].valorAtualizado =
-                u->historicos[posHist].valorAnterior +
-                u->historicos[posHist].evolucao;
+            strcpy(usuario->historicos[indiceNovoHistorico].nomeInvestimento,
+                   usuario->investimentos[indiceInvestimento].nome);
+            usuario->historicos[indiceNovoHistorico].valorAnterior =
+                usuario->investimentos[indiceInvestimento].valorAtual;
+            usuario->historicos[indiceNovoHistorico].evolucao =
+                usuario->investimentos[indiceInvestimento].valorAtual * (taxaVariacao / 100.0);
+            usuario->historicos[indiceNovoHistorico].valorAtualizado =
+                usuario->historicos[indiceNovoHistorico].valorAnterior +
+                usuario->historicos[indiceNovoHistorico].evolucao;
 
-            u->investimentos[idxInv].valorAtual =
-                u->historicos[posHist].valorAtualizado;
-            u->investimentos[idxInv].rendimento =
-                u->investimentos[idxInv].valorAtual -
-                u->investimentos[idxInv].valorInicial;
+            usuario->investimentos[indiceInvestimento].valorAtual =
+                usuario->historicos[indiceNovoHistorico].valorAtualizado;
+            usuario->investimentos[indiceInvestimento].rendimento =
+                usuario->investimentos[indiceInvestimento].valorAtual -
+                usuario->investimentos[indiceInvestimento].valorInicial;
 
-            u->qtdHistoricos++;
+            usuario->qtdHistoricos++;
 
             printf("\n--- HISTORICO DE EVOLUCAO DOS INVESTIMENTOS ---\n");
             somaEvolucao = 0;
-            for (i = 0; i < u->qtdHistoricos; i++) {
+            for (indiceHistorico = 0; indiceHistorico < usuario->qtdHistoricos; indiceHistorico++) {
                 printf("Data: %02d/%02d/%04d | Investimento: %s | Antes: R$ %.2f | Depois: R$ %.2f | Evolucao: R$ %.2f\n",
-                       u->historicos[i].periodo.dia,
-                       u->historicos[i].periodo.mes,
-                       u->historicos[i].periodo.ano,
-                       u->historicos[i].nomeInvestimento,
-                       u->historicos[i].valorAnterior,
-                       u->historicos[i].valorAtualizado,
-                       u->historicos[i].evolucao);
-                somaEvolucao = somaEvolucao + u->historicos[i].evolucao;
+                       usuario->historicos[indiceHistorico].periodo.dia,
+                       usuario->historicos[indiceHistorico].periodo.mes,
+                       usuario->historicos[indiceHistorico].periodo.ano,
+                       usuario->historicos[indiceHistorico].nomeInvestimento,
+                       usuario->historicos[indiceHistorico].valorAnterior,
+                       usuario->historicos[indiceHistorico].valorAtualizado,
+                       usuario->historicos[indiceHistorico].evolucao);
+                somaEvolucao = somaEvolucao + usuario->historicos[indiceHistorico].evolucao;
             }
             printf("Evolucao total acumulada: R$ %.2f\n", somaEvolucao);
 
@@ -1539,65 +1539,65 @@ void evolucaoInvestimento(Usuario *u)
     }
 }
 
-void sacarInvestimento(Usuario *u)
+void sacarInvestimento(Usuario *usuario)
 {
-    if (u->qtdInvestimentos == 0) {
+    if (usuario->qtdInvestimentos == 0) {
         printf("\nNenhum investimento cadastrado.\n");
     } else {
-        int idxInv;
-        int posReg;
+        int indiceInvestimento;
+        int indiceRegistroSaque;
         double valorSaque;
 
         printf("\n===== REMOVER / SACAR INVESTIMENTO =====\n");
-        listarInvestimentosParaEscolha(u);
+        listarInvestimentosParaEscolha(usuario);
 
-        printf("\nEscolha o investimento para sacar (1 a %d): ", u->qtdInvestimentos);
-        idxInv = lerInt("") - 1;
+        printf("\nEscolha o investimento para sacar (1 a %d): ", usuario->qtdInvestimentos);
+        indiceInvestimento = lerInt("") - 1;
 
-        if (idxInv >= 0 && idxInv < u->qtdInvestimentos) {
-            if (strcmp(u->investimentos[idxInv].status, "Resgatado") == 0 ||
-                u->investimentos[idxInv].valorAtual <= 0) {
+        if (indiceInvestimento >= 0 && indiceInvestimento < usuario->qtdInvestimentos) {
+            if (strcmp(usuario->investimentos[indiceInvestimento].status, "Resgatado") == 0 ||
+                usuario->investimentos[indiceInvestimento].valorAtual <= 0) {
                 printf("\nErro: Este investimento ja foi totalmente resgatado/removido!\n");
-            } else if (u->qtdRegistros >= MAX_REGISTROS) {
+            } else if (usuario->qtdRegistros >= MAX_REGISTROS) {
                 printf("\nErro: Limite de movimentacoes atingido. Nao e possivel registrar o saque!\n");
             } else {
                 printf("Maximo disponivel para saque: R$ %.2f\n",
-                       u->investimentos[idxInv].valorAtual);
+                       usuario->investimentos[indiceInvestimento].valorAtual);
                 valorSaque = lerValorPositivo("Informe o valor que deseja sacar: R$ ");
                 if (valorSaque <= 0.0)
                     return;
 
-                if (valorSaque > u->investimentos[idxInv].valorAtual + 0.005) {
+                if (valorSaque > usuario->investimentos[indiceInvestimento].valorAtual + 0.005) {
                     printf("\nErro: Saldo insuficiente no investimento para esse saque!\n");
                 } else {
-                    u->investimentos[idxInv].valorAtual =
-                        u->investimentos[idxInv].valorAtual - valorSaque;
+                    usuario->investimentos[indiceInvestimento].valorAtual =
+                        usuario->investimentos[indiceInvestimento].valorAtual - valorSaque;
 
-                    if (u->investimentos[idxInv].valorAtual < 0.005) {
-                        u->investimentos[idxInv].valorAtual = 0.0;
-                        strcpy(u->investimentos[idxInv].status, "Resgatado");
+                    if (usuario->investimentos[indiceInvestimento].valorAtual < 0.005) {
+                        usuario->investimentos[indiceInvestimento].valorAtual = 0.0;
+                        strcpy(usuario->investimentos[indiceInvestimento].status, "Resgatado");
                     } else {
-                        strcpy(u->investimentos[idxInv].status, "Saque Parcial");
+                        strcpy(usuario->investimentos[indiceInvestimento].status, "Saque Parcial");
                     }
 
-                    if (u->qtdRegistros < MAX_REGISTROS) {
-                        posReg = u->qtdRegistros;
-                        strcpy(u->registros[posReg].descricao, "Saque Investimento: ");
-                        strncat(u->registros[posReg].descricao,
-                                u->investimentos[idxInv].nome,
-                                sizeof u->registros[posReg].descricao -
-                                strlen(u->registros[posReg].descricao) - 1);
-                        strcpy(u->registros[posReg].tipo, "entrada");
-                        strcpy(u->registros[posReg].status, "Pago");
-                        u->registros[posReg].valor = valorSaque;
-                        u->qtdRegistros++;
+                    if (usuario->qtdRegistros < MAX_REGISTROS) {
+                        indiceRegistroSaque = usuario->qtdRegistros;
+                        strcpy(usuario->registros[indiceRegistroSaque].descricao, "Saque Investimento: ");
+                        strncat(usuario->registros[indiceRegistroSaque].descricao,
+                                usuario->investimentos[indiceInvestimento].nome,
+                                sizeof usuario->registros[indiceRegistroSaque].descricao -
+                                strlen(usuario->registros[indiceRegistroSaque].descricao) - 1);
+                        strcpy(usuario->registros[indiceRegistroSaque].tipo, "entrada");
+                        strcpy(usuario->registros[indiceRegistroSaque].status, "Pago");
+                        usuario->registros[indiceRegistroSaque].valor = valorSaque;
+                        usuario->qtdRegistros++;
                     }
 
                     printf("\nSaque de R$ %.2f realizado com sucesso!\n", valorSaque);
                     printf("Investimento: %s | Novo Valor Atual: R$ %.2f | Novo Status: %s\n",
-                           u->investimentos[idxInv].nome,
-                           u->investimentos[idxInv].valorAtual,
-                           u->investimentos[idxInv].status);
+                           usuario->investimentos[indiceInvestimento].nome,
+                           usuario->investimentos[indiceInvestimento].valorAtual,
+                           usuario->investimentos[indiceInvestimento].status);
                 }
             }
         } else {
@@ -1612,16 +1612,16 @@ void sacarInvestimento(Usuario *u)
 
 /* Percorre os registros do usuario e acumula totais de entradas e saidas.
    totalEntradas e totalSaidas sao saidas, recebidas por referencia. */
-void calcularTotais(const Usuario *u, double *totalEntradas, double *totalSaidas)
+void calcularTotais(const Usuario *usuario, double *totalEntradas, double *totalSaidas)
 {
-    int i;
+    int indiceRegistro;
     *totalEntradas = 0.0;
     *totalSaidas   = 0.0;
-    for (i = 0; i < u->qtdRegistros; i++) {
-        if (strcmp(u->registros[i].tipo, "entrada") == 0)
-            *totalEntradas += u->registros[i].valor;
-        else if (strcmp(u->registros[i].tipo, "saida") == 0)
-            *totalSaidas += u->registros[i].valor;
+    for (indiceRegistro = 0; indiceRegistro < usuario->qtdRegistros; indiceRegistro++) {
+        if (strcmp(usuario->registros[indiceRegistro].tipo, "entrada") == 0)
+            *totalEntradas += usuario->registros[indiceRegistro].valor;
+        else if (strcmp(usuario->registros[indiceRegistro].tipo, "saida") == 0)
+            *totalSaidas += usuario->registros[indiceRegistro].valor;
     }
 }
 
@@ -1630,77 +1630,77 @@ double calcularSaldo(double dinheiroInicial, double totalEntradas, double totalS
     return dinheiroInicial + totalEntradas - totalSaidas;
 }
 
-void resumoBancario(const Usuario *u)
+void resumoBancario(const Usuario *usuario)
 {
     double totalEntradas = 0;
     double totalSaidas = 0;
     double saldo;
 
-    calcularTotais(u, &totalEntradas, &totalSaidas);
-    saldo = calcularSaldo(u->conta.dinheiroInicial, totalEntradas, totalSaidas);
+    calcularTotais(usuario, &totalEntradas, &totalSaidas);
+    saldo = calcularSaldo(usuario->conta.dinheiroInicial, totalEntradas, totalSaidas);
 
-    printf("\n===== RESUMO BANCARIO (%s) =====\n", u->nome);
-    printf("Dinheiro inicial da conta: R$ %.2f\n", u->conta.dinheiroInicial);
+    printf("\n===== RESUMO BANCARIO (%s) =====\n", usuario->nome);
+    printf("Dinheiro inicial da conta: R$ %.2f\n", usuario->conta.dinheiroInicial);
     printf("Total de entradas: R$ %.2f\n", totalEntradas);
     printf("Total de saidas: R$ %.2f\n", totalSaidas);
     printf("Saldo atual: R$ %.2f\n", saldo);
 }
 
-void gerarRelatorioTexto(Usuario *u)
+void gerarRelatorioTexto(Usuario *usuario)
 {
     int i;
     double totalEntradas = 0;
     double totalSaidas = 0;
     double saldo;
 
-    printf("\n===== RELATORIO BANCARIO DO USUARIO: %s =====\n", u->nome);
+    printf("\n===== RELATORIO BANCARIO DO USUARIO: %s =====\n", usuario->nome);
     printf("Conta %s: %d | Agencia: %d | Dinheiro Inicial: R$ %.2f\n\n",
-           u->conta.tipo,
-           u->conta.numeroConta,
-           u->conta.agencia,
-           u->conta.dinheiroInicial);
+           usuario->conta.tipo,
+           usuario->conta.numeroConta,
+           usuario->conta.agencia,
+           usuario->conta.dinheiroInicial);
 
     printf("--- MOVIMENTACOES ---\n");
-    for (i = 0; i < u->qtdRegistros; i++) {
+    for (i = 0; i < usuario->qtdRegistros; i++) {
         printf("Descricao: %s | Tipo: %s | Status: %s | Valor: R$ %.2f\n",
-               u->registros[i].descricao,
-               u->registros[i].tipo,
-               u->registros[i].status,
-               u->registros[i].valor);
+               usuario->registros[i].descricao,
+               usuario->registros[i].tipo,
+               usuario->registros[i].status,
+               usuario->registros[i].valor);
     }
 
     printf("\n--- INVESTIMENTOS ---\n");
-    for (i = 0; i < u->qtdInvestimentos; i++) {
-        u->investimentos[i].rendimento =
-            calcularRendimentoInvestimento(u->investimentos[i]);
+    for (i = 0; i < usuario->qtdInvestimentos; i++) {
+        usuario->investimentos[i].rendimento =
+            calcularRendimentoInvestimento(usuario->investimentos[i]);
 
         printf("Nome: %s | Tipo: %s | Status: %s | Inicial: R$ %.2f | Atual: R$ %.2f | Rendimento: R$ %.2f\n",
-               u->investimentos[i].nome,
-               u->investimentos[i].tipo,
-               u->investimentos[i].status,
-               u->investimentos[i].valorInicial,
-               u->investimentos[i].valorAtual,
-               u->investimentos[i].rendimento);
+               usuario->investimentos[i].nome,
+               usuario->investimentos[i].tipo,
+               usuario->investimentos[i].status,
+               usuario->investimentos[i].valorInicial,
+               usuario->investimentos[i].valorAtual,
+               usuario->investimentos[i].rendimento);
     }
 
-    calcularTotais(u, &totalEntradas, &totalSaidas);
-    saldo = calcularSaldo(u->conta.dinheiroInicial, totalEntradas, totalSaidas);
+    calcularTotais(usuario, &totalEntradas, &totalSaidas);
+    saldo = calcularSaldo(usuario->conta.dinheiroInicial, totalEntradas, totalSaidas);
 
     printf("\n--- RESUMO ---\n");
     printf("Dinheiro Inicial: R$ %.2f | Entradas: R$ %.2f | Saidas: R$ %.2f | Saldo Final: R$ %.2f\n",
-           u->conta.dinheiroInicial, totalEntradas, totalSaidas, saldo);
+           usuario->conta.dinheiroInicial, totalEntradas, totalSaidas, saldo);
 }
 
 /* Relatorio geral oferecido ao sair do programa (igual ao original) */
 void relatorioGeralEncerramento(void)
 {
-    int uIdx, i;
+    int indiceUsuario, indiceInvestimento;
     int gerarAntesDeSair;
     double totalEntradas;
     double totalSaidas;
     double saldo;
 
-    if (qtdUsuarios <= 0)
+    if (totalUsuariosCadastrados <= 0)
         return;
 
     gerarAntesDeSair = perguntarSimNao("\nDeseja gerar um relatorio geral antes de fechar?");
@@ -1708,30 +1708,30 @@ void relatorioGeralEncerramento(void)
     if (gerarAntesDeSair == 1) {
         printf("\n========== RELATORIO GERAL DE ENCERRAMENTO ==========\n");
 
-        for (uIdx = 0; uIdx < qtdUsuarios; uIdx++) {
-            calcularTotais(&usuarios[uIdx], &totalEntradas, &totalSaidas);
-            saldo = calcularSaldo(usuarios[uIdx].conta.dinheiroInicial, totalEntradas, totalSaidas);
+        for (indiceUsuario = 0; indiceUsuario < totalUsuariosCadastrados; indiceUsuario++) {
+            calcularTotais(&usuariosCadastrados[indiceUsuario], &totalEntradas, &totalSaidas);
+            saldo = calcularSaldo(usuariosCadastrados[indiceUsuario].conta.dinheiroInicial, totalEntradas, totalSaidas);
 
             printf("\nUSUARIO %d: %s | Conta %s: %d (Ag: %d)\n",
-                   uIdx + 1,
-                   usuarios[uIdx].nome,
-                   usuarios[uIdx].conta.tipo,
-                   usuarios[uIdx].conta.numeroConta,
-                   usuarios[uIdx].conta.agencia);
+                   indiceUsuario + 1,
+                   usuariosCadastrados[indiceUsuario].nome,
+                   usuariosCadastrados[indiceUsuario].conta.tipo,
+                   usuariosCadastrados[indiceUsuario].conta.numeroConta,
+                   usuariosCadastrados[indiceUsuario].conta.agencia);
             printf("Dinheiro Inicial: R$ %.2f | Entradas: R$ %.2f | Saidas: R$ %.2f | Saldo Final: R$ %.2f\n",
-                   usuarios[uIdx].conta.dinheiroInicial,
+                   usuariosCadastrados[indiceUsuario].conta.dinheiroInicial,
                    totalEntradas, totalSaidas, saldo);
 
-            for (i = 0; i < usuarios[uIdx].qtdInvestimentos; i++) {
-                usuarios[uIdx].investimentos[i].rendimento =
-                    calcularRendimentoInvestimento(usuarios[uIdx].investimentos[i]);
+            for (indiceInvestimento = 0; indiceInvestimento < usuariosCadastrados[indiceUsuario].qtdInvestimentos; indiceInvestimento++) {
+                usuariosCadastrados[indiceUsuario].investimentos[indiceInvestimento].rendimento =
+                    calcularRendimentoInvestimento(usuariosCadastrados[indiceUsuario].investimentos[indiceInvestimento]);
 
                 printf("   [Investimento] %s (%s) | Status: %s | Atual: R$ %.2f | Rendimento: R$ %.2f\n",
-                       usuarios[uIdx].investimentos[i].nome,
-                       usuarios[uIdx].investimentos[i].tipo,
-                       usuarios[uIdx].investimentos[i].status,
-                       usuarios[uIdx].investimentos[i].valorAtual,
-                       usuarios[uIdx].investimentos[i].rendimento);
+                       usuariosCadastrados[indiceUsuario].investimentos[indiceInvestimento].nome,
+                       usuariosCadastrados[indiceUsuario].investimentos[indiceInvestimento].tipo,
+                       usuariosCadastrados[indiceUsuario].investimentos[indiceInvestimento].status,
+                       usuariosCadastrados[indiceUsuario].investimentos[indiceInvestimento].valorAtual,
+                       usuariosCadastrados[indiceUsuario].investimentos[indiceInvestimento].rendimento);
             }
         }
 
@@ -1746,18 +1746,18 @@ void relatorioGeralEncerramento(void)
 /* Le a proxima linha valida (ignora linhas vazias e comentarios '#'),
    confere se comeca com "chave=" e copia o valor.
    Retorna: 1 = sucesso, 0 = formato/chave invalida, -1 = fim do arquivo. */
-int lerCampoArquivo(FILE *arq, const char chave[], char valor[], int capacidade)
+int lerCampoArquivo(FILE *arquivo, const char chave[], char valor[], int capacidade)
 {
     char linha[TAM_LINHA_ARQUIVO];
-    char *igual;
-    size_t tamChave;
-    size_t i;
-    int soEspaco;
+    char *separadorChaveValor;
+    size_t tamanhoChave;
+    size_t indiceCaractere;
+    int linhaEmBranco;
 
-    tamChave = strlen(chave);
+    tamanhoChave = strlen(chave);
 
     for (;;) {
-        if (fgets(linha, sizeof linha, arq) == NULL)
+        if (fgets(linha, sizeof linha, arquivo) == NULL)
             return -1;
 
         linha[strcspn(linha, "\r\n")] = '\0';
@@ -1765,348 +1765,348 @@ int lerCampoArquivo(FILE *arq, const char chave[], char valor[], int capacidade)
         if (linha[0] == '#')
             continue;
 
-        soEspaco = 1;
-        for (i = 0; linha[i] != '\0'; i++) {
-            if (linha[i] != ' ' && linha[i] != '\t') {
-                soEspaco = 0;
+        linhaEmBranco = 1;
+        for (indiceCaractere = 0; linha[indiceCaractere] != '\0'; indiceCaractere++) {
+            if (linha[indiceCaractere] != ' ' && linha[indiceCaractere] != '\t') {
+                linhaEmBranco = 0;
                 break;
             }
         }
-        if (soEspaco)
+        if (linhaEmBranco)
             continue;
 
-        igual = strchr(linha, '=');
-        if (igual == NULL)
+        separadorChaveValor = strchr(linha, '=');
+        if (separadorChaveValor == NULL)
             return 0;
 
-        if ((size_t)(igual - linha) != tamChave ||
-            strncmp(linha, chave, tamChave) != 0)
+        if ((size_t)(separadorChaveValor - linha) != tamanhoChave ||
+            strncmp(linha, chave, tamanhoChave) != 0)
             return 0;
 
         if (capacidade > 0) {
-            strncpy(valor, igual + 1, (size_t)(capacidade - 1));
+            strncpy(valor, separadorChaveValor + 1, (size_t)(capacidade - 1));
             valor[capacidade - 1] = '\0';
         }
         return 1;
     }
 }
 
-int lerInteiroArquivo(FILE *arq, const char chave[], int *destino)
+int lerInteiroArquivo(FILE *arquivo, const char chave[], int *destino)
 {
     char valor[64];
-    char extra;
+    char caractereExtra;
 
-    if (lerCampoArquivo(arq, chave, valor, sizeof valor) != 1)
+    if (lerCampoArquivo(arquivo, chave, valor, sizeof valor) != 1)
         return 0;
-    if (sscanf(valor, " %d %c", destino, &extra) != 1)
+    if (sscanf(valor, " %d %c", destino, &caractereExtra) != 1)
         return 0;
     return 1;
 }
 
-int lerDoubleArquivo(FILE *arq, const char chave[], double *destino)
+int lerDoubleArquivo(FILE *arquivo, const char chave[], double *destino)
 {
     char valor[64];
-    char extra;
+    char caractereExtra;
 
-    if (lerCampoArquivo(arq, chave, valor, sizeof valor) != 1)
+    if (lerCampoArquivo(arquivo, chave, valor, sizeof valor) != 1)
         return 0;
-    if (sscanf(valor, " %lf %c", destino, &extra) != 1)
+    if (sscanf(valor, " %lf %c", destino, &caractereExtra) != 1)
         return 0;
     return 1;
 }
 
-int lerDataArquivo(FILE *arq, const char chave[], Data *destino)
+int lerDataArquivo(FILE *arquivo, const char chave[], Data *destino)
 {
     char valor[32];
-    char extra;
+    char caractereExtra;
 
-    if (lerCampoArquivo(arq, chave, valor, sizeof valor) != 1)
+    if (lerCampoArquivo(arquivo, chave, valor, sizeof valor) != 1)
         return 0;
     if (sscanf(valor, " %d/%d/%d %c",
-               &destino->dia, &destino->mes, &destino->ano, &extra) != 3)
+               &destino->dia, &destino->mes, &destino->ano, &caractereExtra) != 3)
         return 0;
     return 1;
 }
 
-void escreverDataArquivo(FILE *arq, const char chave[], Data data)
+void escreverDataArquivo(FILE *arquivo, const char chave[], Data data)
 {
-    fprintf(arq, "%s=%02d/%02d/%04d\n", chave, data.dia, data.mes, data.ano);
+    fprintf(arquivo, "%s=%02d/%02d/%04d\n", chave, data.dia, data.mes, data.ano);
 }
 
-void salvarUsuarioArquivo(FILE *arq, const Usuario *u, int numero)
+void salvarUsuarioArquivo(FILE *arquivo, const Usuario *usuario, int numero)
 {
-    int i;
-    const RegistroRelatorio *r;
-    const Investimento *inv;
-    const HistoricoInvestimento *h;
-    const Despesa *d;
+    int indiceItem;
+    const RegistroRelatorio *registro;
+    const Investimento *investimento;
+    const HistoricoInvestimento *historico;
+    const Despesa *despesa;
 
-    fprintf(arq, "\nUSUARIO=%d\n", numero);
-    fprintf(arq, "NOME=%s\n", u->nome);
-    fprintf(arq, "SENHA=%s\n", u->senha);
-    fprintf(arq, "CONTA_TIPO=%s\n", u->conta.tipo);
-    fprintf(arq, "CONTA_NUMERO=%d\n", u->conta.numeroConta);
-    fprintf(arq, "CONTA_AGENCIA=%d\n", u->conta.agencia);
-    fprintf(arq, "CONTA_DINHEIRO_INICIAL=%.2f\n", u->conta.dinheiroInicial);
+    fprintf(arquivo, "\nUSUARIO=%d\n", numero);
+    fprintf(arquivo, "NOME=%s\n", usuario->nome);
+    fprintf(arquivo, "SENHA=%s\n", usuario->senha);
+    fprintf(arquivo, "CONTA_TIPO=%s\n", usuario->conta.tipo);
+    fprintf(arquivo, "CONTA_NUMERO=%d\n", usuario->conta.numeroConta);
+    fprintf(arquivo, "CONTA_AGENCIA=%d\n", usuario->conta.agencia);
+    fprintf(arquivo, "CONTA_DINHEIRO_INICIAL=%.2f\n", usuario->conta.dinheiroInicial);
 
-    fprintf(arq, "QTD_REGISTROS=%d\n", u->qtdRegistros);
-    for (i = 0; i < u->qtdRegistros; i++) {
-        r = &u->registros[i];
-        fprintf(arq, "REGISTRO=%d\n", i + 1);
-        fprintf(arq, "REG_DESCRICAO=%s\n", r->descricao);
-        fprintf(arq, "REG_TIPO=%s\n", r->tipo);
-        fprintf(arq, "REG_STATUS=%s\n", r->status);
-        fprintf(arq, "REG_VALOR=%.2f\n", r->valor);
+    fprintf(arquivo, "QTD_REGISTROS=%d\n", usuario->qtdRegistros);
+    for (indiceItem = 0; indiceItem < usuario->qtdRegistros; indiceItem++) {
+        registro = &usuario->registros[indiceItem];
+        fprintf(arquivo, "REGISTRO=%d\n", indiceItem + 1);
+        fprintf(arquivo, "REG_DESCRICAO=%s\n", registro->descricao);
+        fprintf(arquivo, "REG_TIPO=%s\n", registro->tipo);
+        fprintf(arquivo, "REG_STATUS=%s\n", registro->status);
+        fprintf(arquivo, "REG_VALOR=%.2f\n", registro->valor);
     }
 
-    fprintf(arq, "QTD_INVESTIMENTOS=%d\n", u->qtdInvestimentos);
-    for (i = 0; i < u->qtdInvestimentos; i++) {
-        inv = &u->investimentos[i];
-        fprintf(arq, "INVESTIMENTO=%d\n", i + 1);
-        fprintf(arq, "INV_NOME=%s\n", inv->nome);
-        fprintf(arq, "INV_TIPO=%s\n", inv->tipo);
-        fprintf(arq, "INV_STATUS=%s\n", inv->status);
-        fprintf(arq, "INV_VALOR_INICIAL=%.2f\n", inv->valorInicial);
-        fprintf(arq, "INV_VALOR_ATUAL=%.2f\n", inv->valorAtual);
-        fprintf(arq, "INV_RENDIMENTO=%.2f\n", inv->rendimento);
+    fprintf(arquivo, "QTD_INVESTIMENTOS=%d\n", usuario->qtdInvestimentos);
+    for (indiceItem = 0; indiceItem < usuario->qtdInvestimentos; indiceItem++) {
+        investimento = &usuario->investimentos[indiceItem];
+        fprintf(arquivo, "INVESTIMENTO=%d\n", indiceItem + 1);
+        fprintf(arquivo, "INV_NOME=%s\n", investimento->nome);
+        fprintf(arquivo, "INV_TIPO=%s\n", investimento->tipo);
+        fprintf(arquivo, "INV_STATUS=%s\n", investimento->status);
+        fprintf(arquivo, "INV_VALOR_INICIAL=%.2f\n", investimento->valorInicial);
+        fprintf(arquivo, "INV_VALOR_ATUAL=%.2f\n", investimento->valorAtual);
+        fprintf(arquivo, "INV_RENDIMENTO=%.2f\n", investimento->rendimento);
     }
 
-    fprintf(arq, "QTD_HISTORICOS=%d\n", u->qtdHistoricos);
-    for (i = 0; i < u->qtdHistoricos; i++) {
-        h = &u->historicos[i];
-        fprintf(arq, "HISTORICO=%d\n", i + 1);
-        fprintf(arq, "HIS_NOME_INVESTIMENTO=%s\n", h->nomeInvestimento);
-        escreverDataArquivo(arq, "HIS_PERIODO", h->periodo);
-        fprintf(arq, "HIS_VALOR_ANTERIOR=%.2f\n", h->valorAnterior);
-        fprintf(arq, "HIS_VALOR_ATUALIZADO=%.2f\n", h->valorAtualizado);
-        fprintf(arq, "HIS_EVOLUCAO=%.2f\n", h->evolucao);
+    fprintf(arquivo, "QTD_HISTORICOS=%d\n", usuario->qtdHistoricos);
+    for (indiceItem = 0; indiceItem < usuario->qtdHistoricos; indiceItem++) {
+        historico = &usuario->historicos[indiceItem];
+        fprintf(arquivo, "HISTORICO=%d\n", indiceItem + 1);
+        fprintf(arquivo, "HIS_NOME_INVESTIMENTO=%s\n", historico->nomeInvestimento);
+        escreverDataArquivo(arquivo, "HIS_PERIODO", historico->periodo);
+        fprintf(arquivo, "HIS_VALOR_ANTERIOR=%.2f\n", historico->valorAnterior);
+        fprintf(arquivo, "HIS_VALOR_ATUALIZADO=%.2f\n", historico->valorAtualizado);
+        fprintf(arquivo, "HIS_EVOLUCAO=%.2f\n", historico->evolucao);
     }
 
-    fprintf(arq, "QTD_DESPESAS=%d\n", u->qtdDespesas);
-    for (i = 0; i < u->qtdDespesas; i++) {
-        d = &u->despesas[i];
-        fprintf(arq, "DESPESA=%d\n", i + 1);
-        fprintf(arq, "DES_ID=%d\n", d->id);
-        fprintf(arq, "DES_DESCRICAO=%s\n", d->descricao);
-        fprintf(arq, "DES_VALOR=%.2f\n", d->valor);
-        escreverDataArquivo(arq, "DES_PRAZO_PAGAMENTO", d->prazoPagamento);
-        fprintf(arq, "DES_STATUS=%s\n", d->paga ? "PAGA" : "PENDENTE");
-        escreverDataArquivo(arq, "DES_DATA_PAGAMENTO", d->dataPagamento);
-        fprintf(arq, "DES_INDICE_REGISTRO=%d\n", d->indiceRegistroRelatorio);
-        fprintf(arq, "DES_FIXA=%d\n", d->fixa ? 1 : 0);
-        fprintf(arq, "DES_INTERVALO_DIAS=%d\n", d->intervaloDias);
-        fprintf(arq, "DES_INTERVALO_MESES=%d\n", d->intervaloMeses);
-        escreverDataArquivo(arq, "DES_PROXIMO_VENCIMENTO", d->proximoVencimento);
+    fprintf(arquivo, "QTD_DESPESAS=%d\n", usuario->qtdDespesas);
+    for (indiceItem = 0; indiceItem < usuario->qtdDespesas; indiceItem++) {
+        despesa = &usuario->despesas[indiceItem];
+        fprintf(arquivo, "DESPESA=%d\n", indiceItem + 1);
+        fprintf(arquivo, "DES_ID=%d\n", despesa->id);
+        fprintf(arquivo, "DES_DESCRICAO=%s\n", despesa->descricao);
+        fprintf(arquivo, "DES_VALOR=%.2f\n", despesa->valor);
+        escreverDataArquivo(arquivo, "DES_PRAZO_PAGAMENTO", despesa->prazoPagamento);
+        fprintf(arquivo, "DES_STATUS=%s\n", despesa->paga ? "PAGA" : "PENDENTE");
+        escreverDataArquivo(arquivo, "DES_DATA_PAGAMENTO", despesa->dataPagamento);
+        fprintf(arquivo, "DES_INDICE_REGISTRO=%d\n", despesa->indiceRegistroRelatorio);
+        fprintf(arquivo, "DES_FIXA=%d\n", despesa->fixa ? 1 : 0);
+        fprintf(arquivo, "DES_INTERVALO_DIAS=%d\n", despesa->intervaloDias);
+        fprintf(arquivo, "DES_INTERVALO_MESES=%d\n", despesa->intervaloMeses);
+        escreverDataArquivo(arquivo, "DES_PROXIMO_VENCIMENTO", despesa->proximoVencimento);
     }
 
-    fprintf(arq, "FIM_USUARIO=%d\n", numero);
+    fprintf(arquivo, "FIM_USUARIO=%d\n", numero);
 }
 
-int salvarUsuariosArquivo(const char nomeArquivo[], const Usuario lista[], int quantidade)
+int salvarUsuariosArquivo(const char nomeArquivo[], const Usuario listaUsuarios[], int quantidadeUsuarios)
 {
-    FILE *arq;
-    int i;
-    int ok;
+    FILE *arquivo;
+    int indiceUsuario;
+    int gravacaoBemSucedida;
 
-    arq = fopen(nomeArquivo, "w");
-    if (arq == NULL)
+    arquivo = fopen(nomeArquivo, "w");
+    if (arquivo == NULL)
         return 0;
 
-    fprintf(arq, "# SISTEMA DE GESTAO FINANCEIRA - ARQUIVO DE DADOS\n");
-    fprintf(arq, "# Gerado automaticamente pelo programa. Nao edite manualmente.\n");
-    fprintf(arq, "# Datas: DD/MM/AAAA (00/00/0000 = sem data). Valores com ponto decimal.\n");
-    fprintf(arq, "VERSAO=%d\n", VERSAO_ARQUIVO);
-    fprintf(arq, "QTD_USUARIOS=%d\n", quantidade);
+    fprintf(arquivo, "# SISTEMA DE GESTAO FINANCEIRA - ARQUIVO DE DADOS\n");
+    fprintf(arquivo, "# Gerado automaticamente pelo programa. Nao edite manualmente.\n");
+    fprintf(arquivo, "# Datas: DD/MM/AAAA (00/00/0000 = sem data). Valores com ponto decimal.\n");
+    fprintf(arquivo, "VERSAO=%d\n", VERSAO_ARQUIVO);
+    fprintf(arquivo, "QTD_USUARIOS=%d\n", quantidadeUsuarios);
 
-    for (i = 0; i < quantidade; i++)
-        salvarUsuarioArquivo(arq, &lista[i], i + 1);
+    for (indiceUsuario = 0; indiceUsuario < quantidadeUsuarios; indiceUsuario++)
+        salvarUsuarioArquivo(arquivo, &listaUsuarios[indiceUsuario], indiceUsuario + 1);
 
-    fprintf(arq, "\nFIM_ARQUIVO=1\n");
+    fprintf(arquivo, "\nFIM_ARQUIVO=1\n");
 
-    ok = !ferror(arq);
-    if (fclose(arq) != 0)
-        ok = 0;
-    return ok;
+    gravacaoBemSucedida = !ferror(arquivo);
+    if (fclose(arquivo) != 0)
+        gravacaoBemSucedida = 0;
+    return gravacaoBemSucedida;
 }
 
-int carregarUsuarioArquivo(FILE *arq, Usuario *u)
+int carregarUsuarioArquivo(FILE *arquivo, Usuario *usuario)
 {
-    char aux[64];
-    int i;
-    int qtd;
-    RegistroRelatorio *r;
-    Investimento *inv;
-    HistoricoInvestimento *h;
-    Despesa *d;
+    char textoCampo[64];
+    int indiceItem;
+    int quantidadeItens;
+    RegistroRelatorio *registro;
+    Investimento *investimento;
+    HistoricoInvestimento *historico;
+    Despesa *despesa;
 
-    u->qtdRegistros = 0;
-    u->qtdInvestimentos = 0;
-    u->qtdHistoricos = 0;
-    u->qtdDespesas = 0;
+    usuario->qtdRegistros = 0;
+    usuario->qtdInvestimentos = 0;
+    usuario->qtdHistoricos = 0;
+    usuario->qtdDespesas = 0;
 
-    if (!lerInteiroArquivo(arq, "USUARIO", &i)) return 0;
-    if (lerCampoArquivo(arq, "NOME", u->nome, sizeof u->nome) != 1 || u->nome[0] == '\0') return 0;
-    if (lerCampoArquivo(arq, "SENHA", u->senha, sizeof u->senha) != 1 || u->senha[0] == '\0') return 0;
-    if (lerCampoArquivo(arq, "CONTA_TIPO", u->conta.tipo, sizeof u->conta.tipo) != 1) return 0;
-    if (!lerInteiroArquivo(arq, "CONTA_NUMERO", &u->conta.numeroConta) || u->conta.numeroConta <= 0) return 0;
-    if (!lerInteiroArquivo(arq, "CONTA_AGENCIA", &u->conta.agencia) || u->conta.agencia <= 0) return 0;
-    if (!lerDoubleArquivo(arq, "CONTA_DINHEIRO_INICIAL", &u->conta.dinheiroInicial)) return 0;
+    if (!lerInteiroArquivo(arquivo, "USUARIO", &indiceItem)) return 0;
+    if (lerCampoArquivo(arquivo, "NOME", usuario->nome, sizeof usuario->nome) != 1 || usuario->nome[0] == '\0') return 0;
+    if (lerCampoArquivo(arquivo, "SENHA", usuario->senha, sizeof usuario->senha) != 1 || usuario->senha[0] == '\0') return 0;
+    if (lerCampoArquivo(arquivo, "CONTA_TIPO", usuario->conta.tipo, sizeof usuario->conta.tipo) != 1) return 0;
+    if (!lerInteiroArquivo(arquivo, "CONTA_NUMERO", &usuario->conta.numeroConta) || usuario->conta.numeroConta <= 0) return 0;
+    if (!lerInteiroArquivo(arquivo, "CONTA_AGENCIA", &usuario->conta.agencia) || usuario->conta.agencia <= 0) return 0;
+    if (!lerDoubleArquivo(arquivo, "CONTA_DINHEIRO_INICIAL", &usuario->conta.dinheiroInicial)) return 0;
 
-    if (!lerInteiroArquivo(arq, "QTD_REGISTROS", &qtd) ||
-        qtd < 0 || qtd > MAX_REGISTROS)
+    if (!lerInteiroArquivo(arquivo, "QTD_REGISTROS", &quantidadeItens) ||
+        quantidadeItens < 0 || quantidadeItens > MAX_REGISTROS)
         return 0;
-    for (i = 0; i < qtd; i++) {
-        r = &u->registros[i];
-        if (lerCampoArquivo(arq, "REGISTRO", aux, sizeof aux) != 1) return 0;
-        if (lerCampoArquivo(arq, "REG_DESCRICAO", r->descricao, sizeof r->descricao) != 1) return 0;
-        if (lerCampoArquivo(arq, "REG_TIPO", r->tipo, sizeof r->tipo) != 1) return 0;
-        if (lerCampoArquivo(arq, "REG_STATUS", r->status, sizeof r->status) != 1) return 0;
-        if (!lerDoubleArquivo(arq, "REG_VALOR", &r->valor) || r->valor < 0.0) return 0;
+    for (indiceItem = 0; indiceItem < quantidadeItens; indiceItem++) {
+        registro = &usuario->registros[indiceItem];
+        if (lerCampoArquivo(arquivo, "REGISTRO", textoCampo, sizeof textoCampo) != 1) return 0;
+        if (lerCampoArquivo(arquivo, "REG_DESCRICAO", registro->descricao, sizeof registro->descricao) != 1) return 0;
+        if (lerCampoArquivo(arquivo, "REG_TIPO", registro->tipo, sizeof registro->tipo) != 1) return 0;
+        if (lerCampoArquivo(arquivo, "REG_STATUS", registro->status, sizeof registro->status) != 1) return 0;
+        if (!lerDoubleArquivo(arquivo, "REG_VALOR", &registro->valor) || registro->valor < 0.0) return 0;
     }
-    u->qtdRegistros = qtd;
+    usuario->qtdRegistros = quantidadeItens;
 
-    if (!lerInteiroArquivo(arq, "QTD_INVESTIMENTOS", &qtd) ||
-        qtd < 0 || qtd > MAX_INVESTIMENTOS)
+    if (!lerInteiroArquivo(arquivo, "QTD_INVESTIMENTOS", &quantidadeItens) ||
+        quantidadeItens < 0 || quantidadeItens > MAX_INVESTIMENTOS)
         return 0;
-    for (i = 0; i < qtd; i++) {
-        inv = &u->investimentos[i];
-        if (lerCampoArquivo(arq, "INVESTIMENTO", aux, sizeof aux) != 1) return 0;
-        if (lerCampoArquivo(arq, "INV_NOME", inv->nome, sizeof inv->nome) != 1 || inv->nome[0] == '\0') return 0;
-        if (lerCampoArquivo(arq, "INV_TIPO", inv->tipo, sizeof inv->tipo) != 1) return 0;
-        if (lerCampoArquivo(arq, "INV_STATUS", inv->status, sizeof inv->status) != 1) return 0;
-        if (!lerDoubleArquivo(arq, "INV_VALOR_INICIAL", &inv->valorInicial) || inv->valorInicial <= 0.0) return 0;
-        if (!lerDoubleArquivo(arq, "INV_VALOR_ATUAL", &inv->valorAtual) || inv->valorAtual < 0.0) return 0;
-        if (!lerDoubleArquivo(arq, "INV_RENDIMENTO", &inv->rendimento)) return 0;
+    for (indiceItem = 0; indiceItem < quantidadeItens; indiceItem++) {
+        investimento = &usuario->investimentos[indiceItem];
+        if (lerCampoArquivo(arquivo, "INVESTIMENTO", textoCampo, sizeof textoCampo) != 1) return 0;
+        if (lerCampoArquivo(arquivo, "INV_NOME", investimento->nome, sizeof investimento->nome) != 1 || investimento->nome[0] == '\0') return 0;
+        if (lerCampoArquivo(arquivo, "INV_TIPO", investimento->tipo, sizeof investimento->tipo) != 1) return 0;
+        if (lerCampoArquivo(arquivo, "INV_STATUS", investimento->status, sizeof investimento->status) != 1) return 0;
+        if (!lerDoubleArquivo(arquivo, "INV_VALOR_INICIAL", &investimento->valorInicial) || investimento->valorInicial <= 0.0) return 0;
+        if (!lerDoubleArquivo(arquivo, "INV_VALOR_ATUAL", &investimento->valorAtual) || investimento->valorAtual < 0.0) return 0;
+        if (!lerDoubleArquivo(arquivo, "INV_RENDIMENTO", &investimento->rendimento)) return 0;
     }
-    u->qtdInvestimentos = qtd;
+    usuario->qtdInvestimentos = quantidadeItens;
 
-    if (!lerInteiroArquivo(arq, "QTD_HISTORICOS", &qtd) ||
-        qtd < 0 || qtd > MAX_HISTORICOS)
+    if (!lerInteiroArquivo(arquivo, "QTD_HISTORICOS", &quantidadeItens) ||
+        quantidadeItens < 0 || quantidadeItens > MAX_HISTORICOS)
         return 0;
-    for (i = 0; i < qtd; i++) {
-        h = &u->historicos[i];
-        if (lerCampoArquivo(arq, "HISTORICO", aux, sizeof aux) != 1) return 0;
-        if (lerCampoArquivo(arq, "HIS_NOME_INVESTIMENTO", h->nomeInvestimento, sizeof h->nomeInvestimento) != 1) return 0;
-        if (!lerDataArquivo(arq, "HIS_PERIODO", &h->periodo)) return 0;
-        if (!dataValida(h->periodo) || h->periodo.ano > 9999) return 0;
-        if (!lerDoubleArquivo(arq, "HIS_VALOR_ANTERIOR", &h->valorAnterior)) return 0;
-        if (!lerDoubleArquivo(arq, "HIS_VALOR_ATUALIZADO", &h->valorAtualizado)) return 0;
-        if (!lerDoubleArquivo(arq, "HIS_EVOLUCAO", &h->evolucao)) return 0;
+    for (indiceItem = 0; indiceItem < quantidadeItens; indiceItem++) {
+        historico = &usuario->historicos[indiceItem];
+        if (lerCampoArquivo(arquivo, "HISTORICO", textoCampo, sizeof textoCampo) != 1) return 0;
+        if (lerCampoArquivo(arquivo, "HIS_NOME_INVESTIMENTO", historico->nomeInvestimento, sizeof historico->nomeInvestimento) != 1) return 0;
+        if (!lerDataArquivo(arquivo, "HIS_PERIODO", &historico->periodo)) return 0;
+        if (!dataValida(historico->periodo) || historico->periodo.ano > 9999) return 0;
+        if (!lerDoubleArquivo(arquivo, "HIS_VALOR_ANTERIOR", &historico->valorAnterior)) return 0;
+        if (!lerDoubleArquivo(arquivo, "HIS_VALOR_ATUALIZADO", &historico->valorAtualizado)) return 0;
+        if (!lerDoubleArquivo(arquivo, "HIS_EVOLUCAO", &historico->evolucao)) return 0;
     }
-    u->qtdHistoricos = qtd;
+    usuario->qtdHistoricos = quantidadeItens;
 
-    if (!lerInteiroArquivo(arq, "QTD_DESPESAS", &qtd) ||
-        qtd < 0 || qtd > MAX_DESPESAS)
+    if (!lerInteiroArquivo(arquivo, "QTD_DESPESAS", &quantidadeItens) ||
+        quantidadeItens < 0 || quantidadeItens > MAX_DESPESAS)
         return 0;
-    for (i = 0; i < qtd; i++) {
-        d = &u->despesas[i];
-        if (lerCampoArquivo(arq, "DESPESA", aux, sizeof aux) != 1) return 0;
-        if (!lerInteiroArquivo(arq, "DES_ID", &d->id) || d->id <= 0) return 0;
-        if (lerCampoArquivo(arq, "DES_DESCRICAO", d->descricao, sizeof d->descricao) != 1) return 0;
-        if (!lerDoubleArquivo(arq, "DES_VALOR", &d->valor) || d->valor <= 0.0) return 0;
-        if (!lerDataArquivo(arq, "DES_PRAZO_PAGAMENTO", &d->prazoPagamento)) return 0;
-        if (!dataValida(d->prazoPagamento) || d->prazoPagamento.ano > 9999) return 0;
-        if (lerCampoArquivo(arq, "DES_STATUS", aux, sizeof aux) != 1) return 0;
-        if (strcmp(aux, "PAGA") == 0)
-            d->paga = 1;
-        else if (strcmp(aux, "PENDENTE") == 0)
-            d->paga = 0;
+    for (indiceItem = 0; indiceItem < quantidadeItens; indiceItem++) {
+        despesa = &usuario->despesas[indiceItem];
+        if (lerCampoArquivo(arquivo, "DESPESA", textoCampo, sizeof textoCampo) != 1) return 0;
+        if (!lerInteiroArquivo(arquivo, "DES_ID", &despesa->id) || despesa->id <= 0) return 0;
+        if (lerCampoArquivo(arquivo, "DES_DESCRICAO", despesa->descricao, sizeof despesa->descricao) != 1) return 0;
+        if (!lerDoubleArquivo(arquivo, "DES_VALOR", &despesa->valor) || despesa->valor <= 0.0) return 0;
+        if (!lerDataArquivo(arquivo, "DES_PRAZO_PAGAMENTO", &despesa->prazoPagamento)) return 0;
+        if (!dataValida(despesa->prazoPagamento) || despesa->prazoPagamento.ano > 9999) return 0;
+        if (lerCampoArquivo(arquivo, "DES_STATUS", textoCampo, sizeof textoCampo) != 1) return 0;
+        if (strcmp(textoCampo, "PAGA") == 0)
+            despesa->paga = 1;
+        else if (strcmp(textoCampo, "PENDENTE") == 0)
+            despesa->paga = 0;
         else
             return 0;
-        if (!lerDataArquivo(arq, "DES_DATA_PAGAMENTO", &d->dataPagamento)) return 0;
-        if (d->paga == 1 && (!dataValida(d->dataPagamento) || d->dataPagamento.ano > 9999)) return 0;
-        if (!lerInteiroArquivo(arq, "DES_INDICE_REGISTRO", &d->indiceRegistroRelatorio)) return 0;
-        if (d->indiceRegistroRelatorio < -1 || d->indiceRegistroRelatorio >= u->qtdRegistros)
-            d->indiceRegistroRelatorio = -1;
-        if (!lerInteiroArquivo(arq, "DES_FIXA", &d->fixa) || (d->fixa != 0 && d->fixa != 1)) return 0;
-        if (!lerInteiroArquivo(arq, "DES_INTERVALO_DIAS", &d->intervaloDias) || d->intervaloDias < 0) return 0;
-        if (!lerInteiroArquivo(arq, "DES_INTERVALO_MESES", &d->intervaloMeses) || d->intervaloMeses < 0) return 0;
-        if (!lerDataArquivo(arq, "DES_PROXIMO_VENCIMENTO", &d->proximoVencimento)) return 0;
-        if (!dataValida(d->proximoVencimento) || d->proximoVencimento.ano > 9999) return 0;
+        if (!lerDataArquivo(arquivo, "DES_DATA_PAGAMENTO", &despesa->dataPagamento)) return 0;
+        if (despesa->paga == 1 && (!dataValida(despesa->dataPagamento) || despesa->dataPagamento.ano > 9999)) return 0;
+        if (!lerInteiroArquivo(arquivo, "DES_INDICE_REGISTRO", &despesa->indiceRegistroRelatorio)) return 0;
+        if (despesa->indiceRegistroRelatorio < -1 || despesa->indiceRegistroRelatorio >= usuario->qtdRegistros)
+            despesa->indiceRegistroRelatorio = -1;
+        if (!lerInteiroArquivo(arquivo, "DES_FIXA", &despesa->fixa) || (despesa->fixa != 0 && despesa->fixa != 1)) return 0;
+        if (!lerInteiroArquivo(arquivo, "DES_INTERVALO_DIAS", &despesa->intervaloDias) || despesa->intervaloDias < 0) return 0;
+        if (!lerInteiroArquivo(arquivo, "DES_INTERVALO_MESES", &despesa->intervaloMeses) || despesa->intervaloMeses < 0) return 0;
+        if (!lerDataArquivo(arquivo, "DES_PROXIMO_VENCIMENTO", &despesa->proximoVencimento)) return 0;
+        if (!dataValida(despesa->proximoVencimento) || despesa->proximoVencimento.ano > 9999) return 0;
     }
-    u->qtdDespesas = qtd;
+    usuario->qtdDespesas = quantidadeItens;
 
-    if (!lerInteiroArquivo(arq, "FIM_USUARIO", &i)) return 0;
+    if (!lerInteiroArquivo(arquivo, "FIM_USUARIO", &indiceItem)) return 0;
     return 1;
 }
 
-int carregarUsuariosArquivo(const char nomeArquivo[], Usuario lista[], int *quantidade)
+int carregarUsuariosArquivo(const char nomeArquivo[], Usuario listaUsuarios[], int *quantidadeCarregada)
 {
-    FILE *arq;
+    FILE *arquivo;
     char valor[64];
-    char extra;
-    int estado;
-    int versao;
-    int total;
-    int i;
-    int fim;
+    char caractereExtra;
+    int resultadoLeitura;
+    int versaoLida;
+    int totalUsuariosNoArquivo;
+    int indiceUsuario;
+    int marcadorFim;
 
-    *quantidade = 0;
-    arq = fopen(nomeArquivo, "r");
-    if (arq == NULL)
+    *quantidadeCarregada = 0;
+    arquivo = fopen(nomeArquivo, "r");
+    if (arquivo == NULL)
         return CARREGAR_SEM_ARQUIVO;
 
-    estado = lerCampoArquivo(arq, "VERSAO", valor, sizeof valor);
-    if (estado == -1) {
-        fclose(arq);
+    resultadoLeitura = lerCampoArquivo(arquivo, "VERSAO", valor, sizeof valor);
+    if (resultadoLeitura == -1) {
+        fclose(arquivo);
         return CARREGAR_VAZIO;
     }
-    if (estado != 1 || sscanf(valor, " %d %c", &versao, &extra) != 1 ||
-        versao != VERSAO_ARQUIVO) {
-        fclose(arq);
+    if (resultadoLeitura != 1 || sscanf(valor, " %d %c", &versaoLida, &caractereExtra) != 1 ||
+        versaoLida != VERSAO_ARQUIVO) {
+        fclose(arquivo);
         return CARREGAR_ERRO;
     }
 
-    if (!lerInteiroArquivo(arq, "QTD_USUARIOS", &total) ||
-        total < 0 || total > MAX_USUARIOS) {
-        fclose(arq);
+    if (!lerInteiroArquivo(arquivo, "QTD_USUARIOS", &totalUsuariosNoArquivo) ||
+        totalUsuariosNoArquivo < 0 || totalUsuariosNoArquivo > MAX_USUARIOS) {
+        fclose(arquivo);
         return CARREGAR_ERRO;
     }
 
-    for (i = 0; i < total; i++) {
-        if (!carregarUsuarioArquivo(arq, &lista[i])) {
-            fclose(arq);
+    for (indiceUsuario = 0; indiceUsuario < totalUsuariosNoArquivo; indiceUsuario++) {
+        if (!carregarUsuarioArquivo(arquivo, &listaUsuarios[indiceUsuario])) {
+            fclose(arquivo);
             return CARREGAR_ERRO;
         }
-        *quantidade = i + 1;
+        *quantidadeCarregada = indiceUsuario + 1;
     }
 
-    if (!lerInteiroArquivo(arq, "FIM_ARQUIVO", &fim) || fim != 1) {
-        fclose(arq);
+    if (!lerInteiroArquivo(arquivo, "FIM_ARQUIVO", &marcadorFim) || marcadorFim != 1) {
+        fclose(arquivo);
         return CARREGAR_ERRO;
     }
 
-    fclose(arq);
-    if (total == 0)
+    fclose(arquivo);
+    if (totalUsuariosNoArquivo == 0)
         return CARREGAR_VAZIO;
     return CARREGAR_OK;
 }
 
 void carregarDadosAoIniciar(void)
 {
-    int estado;
-    int renomeado;
+    int resultadoCarregamento;
+    int arquivoRenomeado;
 
-    estado = carregarUsuariosArquivo(ARQUIVO_DADOS, usuarios, &qtdUsuarios);
+    resultadoCarregamento = carregarUsuariosArquivo(ARQUIVO_DADOS, usuariosCadastrados, &totalUsuariosCadastrados);
 
-    if (estado == CARREGAR_OK) {
+    if (resultadoCarregamento == CARREGAR_OK) {
         limparTela();
         cabecalho("BEM-VINDO DE VOLTA!", "", NULL);
         printf("  Seus dados foram carregados com sucesso.\n");
-        printf("  Pessoas cadastradas: %d\n", qtdUsuarios);
+        printf("  Pessoas cadastradas: %d\n", totalUsuariosCadastrados);
         pausa();
-    } else if (estado == CARREGAR_ERRO) {
+    } else if (resultadoCarregamento == CARREGAR_ERRO) {
         remove(ARQUIVO_DANIFICADO);
-        renomeado = (rename(ARQUIVO_DADOS, ARQUIVO_DANIFICADO) == 0);
+        arquivoRenomeado = (rename(ARQUIVO_DADOS, ARQUIVO_DANIFICADO) == 0);
         limparTela();
         cabecalho("ATENCAO", "", NULL);
         printf("  O arquivo de dados (%s) parece danificado.\n", ARQUIVO_DADOS);
-        if (qtdUsuarios > 0)
+        if (totalUsuariosCadastrados > 0)
             printf("  Conseguimos recuperar %d pessoa(s) salva(s) antes do erro.\n",
-                   qtdUsuarios);
+                   totalUsuariosCadastrados);
         else
             printf("  Nao foi possivel recuperar os cadastros salvos.\n");
-        if (renomeado)
+        if (arquivoRenomeado)
             printf("  Uma copia foi guardada com o nome: %s\n", ARQUIVO_DANIFICADO);
         pausa();
     }
@@ -2117,7 +2117,7 @@ void carregarDadosAoIniciar(void)
 int salvarDadosComAviso(void)
 {
     printf("\n");
-    if (salvarUsuariosArquivo(ARQUIVO_DADOS, usuarios, qtdUsuarios)) {
+    if (salvarUsuariosArquivo(ARQUIVO_DADOS, usuariosCadastrados, totalUsuariosCadastrados)) {
         printf("  Pronto! Seus dados foram guardados com seguranca.\n");
         printf("  Arquivo: %s\n", ARQUIVO_DADOS);
         return 1;
@@ -2151,9 +2151,9 @@ void perguntarSalvarAoSair(void)
 /* ================================================================== */
 /* MENUS                                                               */
 /* ================================================================== */
-void menuInvestimentos(int idx)
+void menuInvestimentos(int indiceUsuario)
 {
-    int n = 6;
+    int quantidadeOpcoes = 6;
     int escolha;
     struct MenuOpcao opcoes[10];
 
@@ -2165,29 +2165,29 @@ void menuInvestimentos(int idx)
         opcoes[4].codigo = 5; strcpy(opcoes[4].nome, "Remover / sacar investimento");
         opcoes[5].codigo = 0; strcpy(opcoes[5].nome, "Voltar");
 
-        escolha = escolherOpcao(opcoes, "GERENCIAMENTO DE INVESTIMENTOS", "", NULL, n);
+        escolha = escolherOpcao(opcoes, "GERENCIAMENTO DE INVESTIMENTOS", "", NULL, quantidadeOpcoes);
         if (escolha == 1) {
-            cadastrarInvestimento(&usuarios[idx]);
+            cadastrarInvestimento(&usuariosCadastrados[indiceUsuario]);
             pausa();
         } else if (escolha == 2) {
-            exibirInvestimentos(&usuarios[idx]);
+            exibirInvestimentos(&usuariosCadastrados[indiceUsuario]);
             pausa();
         } else if (escolha == 3) {
-            calcularRendimentos(&usuarios[idx]);
+            calcularRendimentos(&usuariosCadastrados[indiceUsuario]);
             pausa();
         } else if (escolha == 4) {
-            evolucaoInvestimento(&usuarios[idx]);
+            evolucaoInvestimento(&usuariosCadastrados[indiceUsuario]);
             pausa();
         } else if (escolha == 5) {
-            sacarInvestimento(&usuarios[idx]);
+            sacarInvestimento(&usuariosCadastrados[indiceUsuario]);
             pausa();
         }
     } while (escolha != 0);
 }
 
-void menuDespesas(int idx)
+void menuDespesas(int indiceUsuario)
 {
-    int n = 8;
+    int quantidadeOpcoes = 8;
     int escolha;
     Data hoje;
     struct MenuOpcao opcoes[10];
@@ -2202,28 +2202,28 @@ void menuDespesas(int idx)
         opcoes[6].codigo = 7; strcpy(opcoes[6].nome, "Avisos de vencimento");
         opcoes[7].codigo = 0; strcpy(opcoes[7].nome, "Voltar");
 
-        escolha = escolherOpcao(opcoes, "GERENCIAMENTO DE DESPESAS", "", NULL, n);
+        escolha = escolherOpcao(opcoes, "GERENCIAMENTO DE DESPESAS", "", NULL, quantidadeOpcoes);
         if (escolha == 1) {
-            cadastrarMovimentacao(&usuarios[idx]);
+            cadastrarMovimentacao(&usuariosCadastrados[indiceUsuario]);
             pausa();
         } else if (escolha == 2) {
-            exibirMovimentacoes(&usuarios[idx]);
+            exibirMovimentacoes(&usuariosCadastrados[indiceUsuario]);
             pausa();
         } else if (escolha == 3) {
-            cadastrarDespesa(&usuarios[idx]);
+            cadastrarDespesa(&usuariosCadastrados[indiceUsuario]);
             pausa();
         } else if (escolha == 4) {
-            cadastrarDespesaFixa(&usuarios[idx]);
+            cadastrarDespesaFixa(&usuariosCadastrados[indiceUsuario]);
             pausa();
         } else if (escolha == 5) {
-            exibirDespesas(&usuarios[idx]);
+            exibirDespesas(&usuariosCadastrados[indiceUsuario]);
             pausa();
         } else if (escolha == 6) {
-            pagarDespesa(&usuarios[idx]);
+            pagarDespesa(&usuariosCadastrados[indiceUsuario]);
             pausa();
         } else if (escolha == 7) {
             if (dataAtualLocal(&hoje.dia, &hoje.mes, &hoje.ano))
-                exibirAvisos(&usuarios[idx], hoje);
+                exibirAvisos(&usuariosCadastrados[indiceUsuario], hoje);
             else
                 printf("\nNao foi possivel obter a data local atual.\n");
             pausa();
@@ -2231,9 +2231,9 @@ void menuDespesas(int idx)
     } while (escolha != 0);
 }
 
-void menuRelatorio(int idx)
+void menuRelatorio(int indiceUsuario)
 {
-    int n = 3;
+    int quantidadeOpcoes = 3;
     int escolha;
     struct MenuOpcao opcoes[10];
 
@@ -2242,36 +2242,36 @@ void menuRelatorio(int idx)
         opcoes[1].codigo = 2; strcpy(opcoes[1].nome, "Relatorio completo em texto");
         opcoes[2].codigo = 0; strcpy(opcoes[2].nome, "Voltar");
 
-        escolha = escolherOpcao(opcoes, "RELATORIO BANCARIO", "", NULL, n);
+        escolha = escolherOpcao(opcoes, "RELATORIO BANCARIO", "", NULL, quantidadeOpcoes);
         if (escolha == 1) {
-            resumoBancario(&usuarios[idx]);
+            resumoBancario(&usuariosCadastrados[indiceUsuario]);
             pausa();
         } else if (escolha == 2) {
-            gerarRelatorioTexto(&usuarios[idx]);
+            gerarRelatorioTexto(&usuariosCadastrados[indiceUsuario]);
             pausa();
         }
     } while (escolha != 0);
 }
 
 /* Area do usuario: so e aberta depois de um login correto */
-void areaUsuario(int idx)
+void areaUsuario(int indiceUsuario)
 {
-    int n = 4;
+    int quantidadeOpcoes = 4;
     int escolha;
     char titulo[TAM_TEXTO + 30];
-    size_t livre;
+    size_t espacoNoTitulo;
     Data hoje;
     struct MenuOpcao opcoes[10];
 
     strcpy(titulo, "AREA DO USUARIO - ");
-    livre = sizeof titulo - strlen(titulo) - 1;
-    strncat(titulo, usuarios[idx].nome, livre);
+    espacoNoTitulo = sizeof titulo - strlen(titulo) - 1;
+    strncat(titulo, usuariosCadastrados[indiceUsuario].nome, espacoNoTitulo);
 
-    if (usuarios[idx].qtdDespesas > 0) {
+    if (usuariosCadastrados[indiceUsuario].qtdDespesas > 0) {
         limparTela();
         cabecalho("AVISOS DE DESPESAS", "", NULL);
         if (dataAtualLocal(&hoje.dia, &hoje.mes, &hoje.ano))
-            exibirAvisos(&usuarios[idx], hoje);
+            exibirAvisos(&usuariosCadastrados[indiceUsuario], hoje);
         else
             printf("Nao foi possivel obter a data local atual.\n");
         pausa();
@@ -2283,24 +2283,24 @@ void areaUsuario(int idx)
         opcoes[2].codigo = 3; strcpy(opcoes[2].nome, "Relatorio bancario");
         opcoes[3].codigo = 0; strcpy(opcoes[3].nome, "Sair da conta (deslogar)");
 
-        escolha = escolherOpcao(opcoes, titulo, "", &usuarios[idx].conta, n);
+        escolha = escolherOpcao(opcoes, titulo, "", &usuariosCadastrados[indiceUsuario].conta, quantidadeOpcoes);
         if (escolha == 1) {
-            menuInvestimentos(idx);
+            menuInvestimentos(indiceUsuario);
         } else if (escolha == 2) {
-            menuDespesas(idx);
+            menuDespesas(indiceUsuario);
         } else if (escolha == 3) {
-            menuRelatorio(idx);
+            menuRelatorio(indiceUsuario);
         }
     } while (escolha != 0);
 
-    printf("\nSaindo da conta de %s...\n", usuarios[idx].nome);
+    printf("\nSaindo da conta de %s...\n", usuariosCadastrados[indiceUsuario].nome);
     pausa();
 }
 
 /* Configuracoes de usuarios (cadastrar / remover) */
 void menuConfigUsuarios(void)
 {
-    int n = 3;
+    int quantidadeOpcoes = 3;
     int escolha;
     struct MenuOpcao opcoes[10];
 
@@ -2309,14 +2309,14 @@ void menuConfigUsuarios(void)
         opcoes[1].codigo = 2; strcpy(opcoes[1].nome, "Remover usuario");
         opcoes[2].codigo = 0; strcpy(opcoes[2].nome, "Voltar");
 
-        escolha = escolherOpcao(opcoes, "CONFIGURACOES DE USUARIOS", "", NULL, n);
+        escolha = escolherOpcao(opcoes, "CONFIGURACOES DE USUARIOS", "", NULL, quantidadeOpcoes);
         if (escolha == 1) {
             cadastrarUsuario();
             pausa();
         } else if (escolha == 2) {
             removerUsuario();
             pausa();
-            if (qtdUsuarios == 0)
+            if (totalUsuariosCadastrados == 0)
                 escolha = 0; /* sem usuarios: volta para a tela inicial */
         }
     } while (escolha != 0);
@@ -2328,13 +2328,13 @@ void menuConfigUsuarios(void)
 int main(void)
 {
     int opcaoInicial;
-    int idx;
+    int indiceUsuarioLogado;
     struct MenuOpcao opcoes[10];
 
     carregarDadosAoIniciar();
 
     do {
-        if (qtdUsuarios == 0) {
+        if (totalUsuariosCadastrados == 0) {
             opcoes[0].codigo = 1; strcpy(opcoes[0].nome, "Criar meu primeiro usuario");
             opcoes[1].codigo = 0; strcpy(opcoes[1].nome, "Sair do programa");
 
@@ -2355,9 +2355,9 @@ int main(void)
                                          "Digite o numero da opcao e aperte ENTER",
                                          NULL, 4);
             if (opcaoInicial == 1) {
-                idx = fazerLogin();
-                if (idx != -1)
-                    areaUsuario(idx);   /* area do usuario separada do login */
+                indiceUsuarioLogado = fazerLogin();
+                if (indiceUsuarioLogado != -1)
+                    areaUsuario(indiceUsuarioLogado);   /* area do usuario separada do login */
             } else if (opcaoInicial == 2) {
                 menuConfigUsuarios();
             } else if (opcaoInicial == 3) {
