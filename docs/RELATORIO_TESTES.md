@@ -155,4 +155,24 @@ Usuário Ana (saldo inicial 1000.00) com a movimentação "Salario" (entrada, 20
 - **Corrigido:** 8 erros reais (E-01 a E-08), mais 2 itens de revisão de bibliotecas (P-01 e P-02).
 - **Resultado:** 42 de 43 cenários aprovados depois das correções, sem nenhum erro de memória nos sanitizers; o único cenário restante é a limitação L-01.
 - **Compilação:** `gcc -std=c89 -Wall -Wextra -pedantic` com 0 erros e 0 alertas (também limpo em `gnu89`, `c99`, `gnu99` e `c11`).
-- **Não executado:** teste no Windows/Dev-C++. Recomenda-se rodar o ciclo salvar/reabrir uma vez nessa máquina antes da entrega.
+- **Windows/Dev-C++:** execução adiada na Etapa B e realizada na Finalização Técnica, conforme a seção 9.
+
+## 9. Revalidação da Finalização Técnica (02/12/2026)
+
+A revisão de nomes e comentários foi validada no Windows com GCC 4.9.2 (TDM64 do Dev-C++). Foram compiladas a base anterior à revisão (`51d2fdc`), a versão integrada (`137fa8b`) e a cópia local com as duas edições preexistentes.
+
+```powershell
+gcc -std=c89 -Wall -Wextra -pedantic -Werror "controleFinanças.c" -o controleFinancas.exe
+```
+
+Cada versão compilou com zero erros e zero avisos. Quatro sessões do console por versão foram executadas com entradas roteirizadas e dados fictícios em diretórios temporários. As datas de vencimento foram calculadas a partir da data local da execução.
+
+| Verificação | Resultado observado |
+| :--- | :--- |
+| Menus e conta | Opção inválida rejeitada. Primeiro cadastro, criação e remoção de segundo usuário, rejeição de senha incorreta, login e logout aprovados. |
+| Movimentações, despesas e investimentos | Entrada, saída com vírgula decimal, despesa comum, despesa fixa mensal e pagamento aprovados. O investimento evoluiu de R$ 500,00 para R$ 600,00 e o saque parcial de R$ 50,00 foi lançado como entrada. |
+| Avisos de vencimento | Despesas pendentes vencidas, de hoje e de sete dias foram exibidas no submenu e após o login. A despesa paga e as de oito ou mais dias ficaram fora dos avisos. |
+| Relatórios | Resumo, relatório completo e relatório de encerramento foram exibidos. Com saldo inicial de R$ 1.000,00, entradas de R$ 2.050,00 e saídas de R$ 610,50, o saldo final foi R$ 2.439,50. |
+| Persistência VERSAO=1 | Salvar ao sair, carregar em nova execução, salvar pelo menu e descartar alterações foram aprovados. O relatório completo e o arquivo salvo foram idênticos entre as três versões. A regravação e a saída sem salvar preservaram o arquivo byte a byte. |
+
+As 12 sessões terminaram com código de saída 0. A captura da saída valida o texto e os fluxos do console, com inspeção visual da limpeza de tela reservada para a demonstração.
